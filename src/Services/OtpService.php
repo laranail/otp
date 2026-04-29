@@ -7,7 +7,7 @@ namespace Simtabi\Laranail\Otp\Services;
 use Illuminate\Support\Carbon;
 use Simtabi\Laranail\Otp\Models\Otp;
 
-final class OtpService
+class OtpService
 {
     public function __construct(
         private int $length,
