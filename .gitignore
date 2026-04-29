@@ -1,0 +1,13 @@
+# IDE Folders
+.idea
+
+# macOS-specific files
+.DS_Store
+
+# Composer
+vendor
+build
+.phpunit.cache
+workbench/storage
+.junie/memory/*
+.output.txt

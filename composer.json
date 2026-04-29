@@ -1,0 +1,60 @@
+{
+    "name": "simtabi/laranail-otp",
+    "type": "project",
+    "version": "1.0.0",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.4 | ^8.5",
+        "illuminate/database": "^13.0",
+        "illuminate/support": "^13.0"
+    },
+    "require-dev": {
+        "pestphp/pest": "^4.6",
+        "laravel/pint": "^1.25",
+        "orchestra/testbench": "^11.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Simtabi\\Laranail\\Otp\\": "src/",
+            "Simtabi\\Laranail\\Otp\\Database\\Factories\\": "database/factories/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Simtabi\\Laranail\\Otp\\Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "stable",
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Simtabi\\Laranail\\Otp\\Providers\\OtpServiceProvider"
+            ],
+            "aliases": {
+                "Otp": "Simtabi\\Laranail\\Otp\\Facades\\Otp"
+            }
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "scripts": {
+        "format": [
+            "vendor/bin/pint --parallel"
+        ],
+        "test": [
+            "vendor/bin/pest --parallel"
+        ]
+    },
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/.github",
+            "/.gitignore",
+            "phpunit.xml",
+            "pint.json"
+        ]
+    }
+}
