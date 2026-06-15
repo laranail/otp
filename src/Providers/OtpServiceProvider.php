@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Otp\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use Simtabi\Laranail\PackageTools\Package;
 use Simtabi\Laranail\Otp\Services\OtpService;
+use Simtabi\Laranail\PackageTools\Providers\PackageServiceProvider;
 
-class OtpServiceProvider extends ServiceProvider
+class OtpServiceProvider extends PackageServiceProvider
 {
-    public function register(): void
+    public function configurePackage(Package $package): void
     {
-        $this->mergeConfigFrom(
-            path: __DIR__ . '/../../config/otp.php',
-            key: 'otp'
-        );
+        $package
+            ->name(name: 'simtabi/laranail-otp')
+            ->hasConfigFile(configFileName: 'otp')
+            ->hasMigration(migrationFileName: 'create_otps_table')
+            ->runsMigrations();
+    }
 
+    public function packageRegistered(): void
+    {
         $this->app->singleton(abstract: 'otp', concrete: function (): OtpService {
             return new OtpService(
                 length: config()->integer(key: 'otp.length'),
@@ -23,20 +28,5 @@ class OtpServiceProvider extends ServiceProvider
                 characters: config()->string(key: 'otp.characters')
             );
         });
-    }
-
-    public function boot(): void
-    {
-        $this->loadMigrationsFrom(paths: __DIR__ . '/../../database/migrations');
-
-        if ($this->app->runningInConsole()) {
-            $this->publishes(paths: [
-                __DIR__ . '/../../config/otp.php' => config_path(path: 'otp.php'),
-            ], groups: 'otp-config');
-
-            $this->publishesMigrations(paths: [
-                __DIR__ . '/../../database/migrations' => database_path(path: 'migrations'),
-            ]);
-        }
     }
 }
