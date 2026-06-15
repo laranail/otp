@@ -11,3 +11,5 @@ build
 workbench/storage
 .junie/memory/*
 .output.txt
+
+auth.json
