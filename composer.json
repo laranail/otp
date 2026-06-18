@@ -7,7 +7,7 @@
         "php": "^8.4 | ^8.5",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
-        "laranail/package-tools": "^1.0"
+        "laranail/package-tools": "^v0.2.0"
     },
     "require-dev": {
         "pestphp/pest": "^4.6",
@@ -49,12 +49,6 @@
             "vendor/bin/pest --parallel"
         ]
     },
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "git@github.com:laranail/package-tools.git"
-        }
-    ],
     "archive": {
         "exclude": [
             "/tests",
