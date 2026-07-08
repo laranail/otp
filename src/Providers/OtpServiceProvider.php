@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Otp\Providers;
 
-use Simtabi\Laranail\PackageTools\Package;
+use Simtabi\Laranail\Package\Tools\Package;
 use Simtabi\Laranail\Otp\Services\OtpService;
-use Simtabi\Laranail\PackageTools\Providers\PackageServiceProvider;
+use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 
 class OtpServiceProvider extends PackageServiceProvider
 {
