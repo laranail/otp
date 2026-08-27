@@ -25,9 +25,9 @@ abstract class TestCase extends BaseTestCase
             'prefix'                  => '',
             'foreign_key_constraints' => true,
         ]);
-        $app['config']->set('otp.length', 6);
-        $app['config']->set('otp.validity', 10);
-        $app['config']->set('otp.characters', '0123456789');
+        $app['config']->set('laranail.otp.length', 6);
+        $app['config']->set('laranail.otp.validity', 10);
+        $app['config']->set('laranail.otp.characters', '0123456789');
     }
 
     protected function defineDatabaseMigrations(): void
