@@ -16,11 +16,11 @@ describe(description: 'Otp', tests: function () {
         expect(value: $dbOtp)->not->toBeNull()
             ->and(value: $dbOtp->token)->toBe(expected: $otp->token)
             ->and(value: $dbOtp->identifier)->toBe(expected: $identifier)
-            ->and(value: $otp->token)->toHaveLength(number: config(key: 'otp.length'));
+            ->and(value: $otp->token)->toHaveLength(number: config(key: 'laranail.otp.length'));
     });
 
     it(description: 'can generate an otp of a configured length', closure: function () {
-        config(key: ['otp.length' => 10]);
+        config(key: ['laranail.otp.length' => 10]);
 
         $otp = app(abstract: 'otp')->generate(identifier: fake()->safeEmail());
 
@@ -61,7 +61,7 @@ describe(description: 'Otp', tests: function () {
         $identifier = fake()->safeEmail();
         $otp = Otp::generate(identifier: $identifier);
 
-        $this->travelTo(date: now()->addMinutes(value: config(key: 'otp.validity') + 1));
+        $this->travelTo(date: now()->addMinutes(value: config(key: 'laranail.otp.validity') + 1));
 
         $validated = Otp::validate(identifier: $identifier, token: $otp->token);
 
@@ -77,7 +77,7 @@ describe(description: 'Otp', tests: function () {
     it(description: 'returns otp validation rules from the configured length', closure: function () {
         $rules = Otp::getOtpValidationRules();
 
-        expect(value: $rules)->toBe(['required', 'string', 'min:' . config(key: 'otp.length'), 'max:' . config(key: 'otp.length')]);
+        expect(value: $rules)->toBe(['required', 'string', 'min:' . config(key: 'laranail.otp.length'), 'max:' . config(key: 'laranail.otp.length')]);
     });
 
     it(description: 'encrypts the token when saving to the database', closure: function () {

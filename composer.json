@@ -1,13 +1,19 @@
 {
-    "name": "simtabi/laranail-otp",
+    "name": "laranail/otp",
     "type": "project",
     "version": "1.0.0",
     "license": "proprietary",
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/laranail/package-tools"
+        }
+    ],
     "require": {
-        "php": "^8.4 | ^8.5",
+        "php": "^8.4.1 || ^8.5",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
-        "laranail/package-tools": "^3.0"
+        "laranail/package-tools": "^0.1"
     },
     "require-dev": {
         "pestphp/pest": "^4.6",
