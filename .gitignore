@@ -13,3 +13,4 @@ workbench/storage
 .output.txt
 
 auth.json
+composer.lock

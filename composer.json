@@ -1,6 +1,6 @@
 {
     "name": "laranail/otp",
-    "type": "project",
+    "type": "library",
     "version": "1.0.0",
     "license": "proprietary",
     "repositories": [
