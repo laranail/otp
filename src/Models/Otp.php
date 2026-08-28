@@ -21,7 +21,7 @@ class Otp extends Model
 
     public static function newFactory(): OtpFactory
     {
-        return new OtpFactory();
+        return new OtpFactory;
     }
 
     public function scopeActive(Builder $builder): Builder

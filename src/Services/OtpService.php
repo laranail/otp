@@ -12,9 +12,8 @@ class OtpService
     public function __construct(
         private int $length,
         private int $validity,
-        private string $characters
-    ) {
-    }
+        private string $characters,
+    ) {}
 
     public function generate(string $identifier): Otp
     {
@@ -35,7 +34,7 @@ class OtpService
 
         return (bool) tap(
             value: $model?->exists() === true,
-            callback: fn (): ?bool => $model?->delete()
+            callback: fn (): ?bool => $model?->delete(),
         );
     }
 

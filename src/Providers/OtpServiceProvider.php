@@ -25,7 +25,7 @@ class OtpServiceProvider extends PackageServiceProvider
             return new OtpService(
                 length: config()->integer(key: 'laranail.otp.length'),
                 validity: config()->integer(key: 'laranail.otp.validity'),
-                characters: config()->string(key: 'laranail.otp.characters')
+                characters: config()->string(key: 'laranail.otp.characters'),
             );
         });
     }

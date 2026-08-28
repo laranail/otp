@@ -13,7 +13,7 @@ declare(strict_types=1);
 |
 */
 
-pest()->extend(\Simtabi\Laranail\Otp\Tests\TestCase::class)->in('Feature');
+pest()->extend(Simtabi\Laranail\Otp\Tests\TestCase::class)->in('Feature');
 
 /*
 |--------------------------------------------------------------------------
