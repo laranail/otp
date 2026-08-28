@@ -16,7 +16,7 @@
         "laranail/package-tools": "^0.1"
     },
     "require-dev": {
-        "pestphp/pest": "^4.6",
+        "pestphp/pest": "^4.6 || ^5.0",
         "laravel/pint": "^1.25",
         "orchestra/testbench": "^11.1"
     },
