@@ -1,7 +1,6 @@
 {
     "name": "laranail/otp",
     "type": "library",
-    "version": "1.0.0",
     "license": "proprietary",
     "repositories": [
         {
@@ -50,6 +49,9 @@
             "aliases": {
                 "Otp": "Simtabi\\Laranail\\Otp\\Facades\\Otp"
             }
+        },
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
         }
     },
     "config": {
