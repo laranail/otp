@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Simtabi\Laranail\Otp\Tests\TestCase;
 
 /*
 |--------------------------------------------------------------------------
@@ -13,7 +14,7 @@ declare(strict_types=1);
 |
 */
 
-pest()->extend(Simtabi\Laranail\Otp\Tests\TestCase::class)->in('Feature');
+pest()->extend(TestCase::class)->in('Feature');
 
 /*
 |--------------------------------------------------------------------------

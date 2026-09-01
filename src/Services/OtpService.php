@@ -19,7 +19,7 @@ class OtpService
     {
         return Otp::create(attributes: [
             'identifier' => $identifier,
-            'token'      => $this->createRandomToken(),
+            'token' => $this->createRandomToken(),
             'expires_at' => Carbon::now()->addMinutes(value: $this->validity),
         ]);
     }
@@ -43,8 +43,8 @@ class OtpService
         return [
             'required',
             'string',
-            'min:' . $this->length,
-            'max:' . $this->length,
+            'min:'.$this->length,
+            'max:'.$this->length,
         ];
     }
 

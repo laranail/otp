@@ -77,7 +77,7 @@ describe(description: 'Otp', tests: function () {
     it(description: 'returns otp validation rules from the configured length', closure: function () {
         $rules = Otp::getOtpValidationRules();
 
-        expect(value: $rules)->toBe(['required', 'string', 'min:' . config(key: 'laranail.otp.length'), 'max:' . config(key: 'laranail.otp.length')]);
+        expect(value: $rules)->toBe(['required', 'string', 'min:'.config(key: 'laranail.otp.length'), 'max:'.config(key: 'laranail.otp.length')]);
     });
 
     it(description: 'encrypts the token when saving to the database', closure: function () {
