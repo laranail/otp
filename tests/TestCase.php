@@ -21,9 +21,9 @@ abstract class TestCase extends BaseTestCase
         $app['config']->set('app.key', 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
         $app['config']->set('database.default', 'testing');
         $app['config']->set('database.connections.testing', [
-            'driver' => 'sqlite',
-            'database' => ':memory:',
-            'prefix' => '',
+            'driver'                  => 'sqlite',
+            'database'                => ':memory:',
+            'prefix'                  => '',
             'foreign_key_constraints' => true,
         ]);
         $app['config']->set('laranail.otp.length', 6);
@@ -33,6 +33,6 @@ abstract class TestCase extends BaseTestCase
 
     protected function defineDatabaseMigrations(): void
     {
-        $this->loadMigrationsFrom(paths: dirname(path: __DIR__).'/database/migrations');
+        $this->loadMigrationsFrom(paths: dirname(path: __DIR__) . '/database/migrations');
     }
 }
