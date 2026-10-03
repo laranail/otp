@@ -1,6 +1,6 @@
 # Laravel OTP
 
-`simtabi/laranail-otp` is a Laravel package for generating, storing, and validating one-time passwords backed by Eloquent.
+`laranail/otp` is a Laravel package for generating, storing, and validating one-time passwords backed by Eloquent.
 
 The package stores OTP tokens encrypted at rest, invalidates them on successful use, and supports automatic pruning of expired records through Laravel's `Prunable` model support.
 
@@ -15,15 +15,28 @@ The package is managed by `Simtabi\Laranail\Otp\Services\OtpService` and exposed
 ## Installation
 
 ```bash
-composer require simtabi/laranail-otp
+composer require laranail/otp
 ```
+
+## Quick start
+
+```php
+use Simtabi\Laranail\Otp\Facades\Otp;
+
+$otp = Otp::generate('amara@example.com');   // send $otp->token to the user
+
+Otp::validate('amara@example.com', $otp->token);   // true
+Otp::validate('amara@example.com', $otp->token);   // false: tokens are single-use
+```
+
+The full walkthrough is in [Usage](#usage); everything else is in this README until a `docs/` tree exists.
 
 ## Configuration
 
 Publish the config file:
 
 ```bash
-php artisan vendor:publish --tag=otp-config --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
+php artisan vendor:publish --tag=laranail::otp-config --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
 ```
 
 The package configuration lives in `config/otp.php`.
@@ -53,7 +66,7 @@ OTP_CHARACTERS=0123456789
 The package loads its migrations automatically. You can also publish them into your application:
 
 ```bash
-php artisan vendor:publish --tag=laravel-migrations --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
+php artisan vendor:publish --tag=laranail::otp-migrations --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
 ```
 
 This creates the `otps` table with:
