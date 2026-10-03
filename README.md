@@ -18,7 +18,21 @@ The package is managed by `Simtabi\Laranail\Otp\Services\OtpService` and exposed
 composer require laranail/otp
 ```
 
-## Quick start
+## Quick start guide and usage
+
+### Getting started
+
+1. The package loads its migration automatically, so run it to create the `otps` table:
+   `php artisan migrate`.
+2. Optionally tune the defaults in `.env` (shown with their default values):
+
+   ```dotenv
+   OTP_LENGTH=6
+   OTP_VALIDITY=10
+   OTP_CHARACTERS=0123456789
+   ```
+
+### Usage
 
 ```php
 use Simtabi\Laranail\Otp\Facades\Otp;
@@ -29,7 +43,16 @@ Otp::validate('amara@example.com', $otp->token);   // true
 Otp::validate('amara@example.com', $otp->token);   // false: tokens are single-use
 ```
 
-The full walkthrough is in [Usage](#usage); everything else is in this README until a `docs/` tree exists.
+Reuse the matching validation rules in a request validator:
+
+```php
+Validator::make($input, [
+    'identifier' => ['required', 'string'],
+    'otp'        => Otp::getOtpValidationRules(),
+]);
+```
+
+The full walkthrough is in [Usage](#usage-reference); everything else is in this README until a `docs/` tree exists.
 
 ## Configuration
 
@@ -39,7 +62,7 @@ Publish the config file:
 php artisan vendor:publish --tag=laranail::otp-config --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
 ```
 
-The package configuration lives in `config/otp.php`.
+The package configuration lives in `config/laranail/otp.php`.
 
 The service provider merges the `otp` config, registers the `otp` singleton, loads package migrations, and publishes the config file and migrations when running in console mode.
 
@@ -76,7 +99,7 @@ This creates the `otps` table with:
 - `expires_at`
 - timestamps
 
-## Usage
+## <a name="usage-reference"></a>Usage
 
 Generate an OTP for an identifier such as an email address or phone number:
 
