@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A `Static analysis` workflow runs `composer lint` (`laranail-pint --test` against the shared
+  config) on every pull request. Nothing in CI checked formatting before, so a pull request could
+  merge unformatted. It has no path filter, so it can be made a required check.
+
+### Changed
+
+- The `OtpService` is bound under `laranail.otp`, and the `Otp` facade resolves it there. `otp` is a
+  flat container key any sibling package or the host application could also claim.
+
+### Deprecated
+
+- The bare `otp` container key. It is now an alias of `laranail.otp` and still resolves the same
+  instance; `OtpServiceProvider::DEPRECATED_BINDING` names it. Resolve `laranail.otp` or use the
+  facade instead. It may be removed in the next minor after 0.1. An application that rebinds `otp`
+  itself now replaces the alias rather than the package's binding, so the facade keeps resolving
+  the package's own service.
+
 ## [0.1.0] - 2026-09-01
 
 One-time passcode issuing and verification for Laravel.

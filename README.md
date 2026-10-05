@@ -128,8 +128,11 @@ if (! $isValid) {
 Resolve the service directly when you do not want to use the facade:
 
 ```php
-$otp = app('otp')->generate('user@example.com');
+$otp = app('laranail.otp')->generate('user@example.com');
 ```
+
+> The bare `otp` container key is a deprecated alias of `laranail.otp`. It still resolves the same
+> instance, and may be removed in the next minor after 0.1.
 
 ## Validation Rules
 
