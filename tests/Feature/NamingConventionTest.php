@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Simtabi\Laranail\Otp\Facades\Otp;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
+use Simtabi\Laranail\Otp\Services\OtpService;
 
 /**
  * Every name this package registers into a framework-owned registry.
@@ -36,4 +38,26 @@ it('publishes under a vendor-scoped tag', function (): void {
     expect(ServiceProvider::publishableGroups())
         ->toContain('laranail::otp-config')
         ->not->toContain('otp-config');
+});
+
+it('binds its service under vendor and slug, keeping the bare name as a deprecated alias', function (): void {
+    // Read from the live container, not the provider: `isAlias()` and `getAlias()` report what the
+    // framework holds. `otp` is a flat container key any sibling package or the host application
+    // could also claim, so the service lives at `laranail.otp` and the bare name only forwards.
+    $app = app();
+
+    expect($app->bound('laranail.otp'))->toBeTrue()
+        ->and($app->make('laranail.otp'))->toBeInstanceOf(OtpService::class)
+        ->and($app->isAlias('otp'))->toBeTrue()
+        ->and($app->getAlias('otp'))->toBe('laranail.otp')
+        ->and($app->make('otp'))->toBe($app->make('laranail.otp'));
+});
+
+it('resolves its facade through the vendor-scoped binding, not the deprecated alias', function (): void {
+    // The facade is the package's own caller of the binding. Left on `otp`, it would depend on the
+    // alias the package is asking everyone else to stop using.
+    $accessor = (new ReflectionMethod(Otp::class, 'getFacadeAccessor'))->invoke(null);
+
+    expect($accessor)->toBe('laranail.otp')
+        ->and(Otp::getFacadeRoot())->toBe(app('laranail.otp'));
 });
