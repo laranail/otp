@@ -6,7 +6,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: \"06:00\"
+      time: "06:00"
       timezone: America/New_York
     groups:
       minor-and-patch:
@@ -18,7 +18,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: \"06:00\"
+      time: "06:00"
       timezone: America/New_York
     groups:
       # codeql-action/init and /analyze MUST move together: CodeQL fails with
