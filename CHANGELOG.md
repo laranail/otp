@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Test credentials are generated at run time with `TestCredentials` instead of being written into
+  the tests as literals, which secret scanners reported as leaks. A new guard test,
+  `tests/Architecture/NoLiteralCredentialsTest.php`, fails the suite if a literal credential is
+  added back. The `laranail/package-tools` floor is now `^0.1.9`, the first release that ships them.
+
 - The `OtpService` is bound under `laranail.otp`, and the `Otp` facade resolves it there. `otp` is a
   flat container key any sibling package or the host application could also claim.
 
