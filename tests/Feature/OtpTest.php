@@ -50,7 +50,7 @@ describe(description: 'Otp', tests: function () {
         $identifier = fake()->safeEmail();
 
         $otp = Otp::generate(identifier: $identifier);
-        $wrongToken = TestCredentials::secret('wrong-otp', 3);
+        $wrongToken = TestCredentials::secret('wrong', 3);
 
         expect(value: $wrongToken)->not->toBe(expected: $otp->token);
 
@@ -85,7 +85,7 @@ describe(description: 'Otp', tests: function () {
     });
 
     it(description: 'encrypts the token when saving to the database', closure: function () {
-        $otp = OtpModel::factory()->create(attributes: ['token' => TestCredentials::secret('otp-token', 3)]);
+        $otp = OtpModel::factory()->create(attributes: ['token' => TestCredentials::secret('stored', 3)]);
 
         $record = DB::table(table: 'otps')->first();
 
