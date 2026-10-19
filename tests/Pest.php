@@ -14,7 +14,7 @@ use Simtabi\Laranail\Otp\Tests\TestCase;
 |
 */
 
-pest()->extend(TestCase::class)->in('Feature');
+pest()->extend(TestCase::class)->in('Architecture', 'Feature');
 
 /*
 |--------------------------------------------------------------------------

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Simtabi\Laranail\Otp\Facades\Otp;
 use Simtabi\Laranail\Otp\Models\Otp as OtpModel;
+use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 
 describe(description: 'Otp', tests: function () {
     it(description: 'can generate an otp and save it to the database', closure: function () {
@@ -48,9 +49,12 @@ describe(description: 'Otp', tests: function () {
     it(description: 'cannot validate with an invalid token', closure: function () {
         $identifier = fake()->safeEmail();
 
-        Otp::generate(identifier: $identifier);
+        $otp = Otp::generate(identifier: $identifier);
+        $wrongToken = TestCredentials::secret('wrong', 3);
 
-        $validated = Otp::validate(identifier: $identifier, token: '123456');
+        expect(value: $wrongToken)->not->toBe(expected: $otp->token);
+
+        $validated = Otp::validate(identifier: $identifier, token: $wrongToken);
 
         expect(value: $validated)->toBeFalse();
     });
@@ -81,7 +85,7 @@ describe(description: 'Otp', tests: function () {
     });
 
     it(description: 'encrypts the token when saving to the database', closure: function () {
-        $otp = OtpModel::factory()->create(attributes: ['token' => '123456']);
+        $otp = OtpModel::factory()->create(attributes: ['token' => TestCredentials::secret('stored', 3)]);
 
         $record = DB::table(table: 'otps')->first();
 
