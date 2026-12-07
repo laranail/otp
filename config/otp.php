@@ -38,4 +38,16 @@ return [
     |
     */
     'characters' => env(key: 'OTP_CHARACTERS', default: '0123456789'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | OTP Maximum Attempts
+    |--------------------------------------------------------------------------
+    |
+    | Here you may define how many wrong codes an identifier may submit before
+    | its active code is deleted. Without a limit a six-digit code can be found
+    | by guessing, so keep this low and ask the user to request a new code.
+    |
+    */
+    'max_attempts' => env(key: 'OTP_MAX_ATTEMPTS', default: 5),
 ];

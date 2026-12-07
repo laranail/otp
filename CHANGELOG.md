@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   config) on every pull request. Nothing in CI checked formatting before, so a pull request could
   merge unformatted. It has no path filter, so it can be made a required check.
 
+- An attempt limit: every `validate()` call reserves one of the code's
+  `laranail.otp.max_attempts` attempts (`OTP_MAX_ATTEMPTS`, default 5) before it compares the code,
+  so concurrent guesses cannot exceed the limit, and a code that uses them all is deleted. A
+  new migration, `update_otps_table_add_attempts`, adds the `attempts` column.
+- Larastan at level 8 (`composer phpstan`), run by the `Static analysis` workflow.
+- A `docs/` tree: installation, getting started, configuration, architecture, release, a
+  reference page for `OtpService` and the model, and a rate-limiting recipe. The README is now a
+  short pointer to it.
+
+### Upgrade
+
+- Run `php artisan migrate` to add the `attempts` column. An application that published 0.1.0's
+  migrations should publish the new one as well.
+- Codes issued before the upgrade were stored encrypted and will no longer validate. They expire
+  within `OTP_VALIDITY` minutes, so users holding one ask for a new code.
+- The application needs an `APP_KEY`; issuing or checking a code without one throws.
+- Code that constructs `OtpService` directly must pass the new `maxAttempts` and `key` arguments
+  (`maxAttempts` defaults to 5; `key` has no usable default).
+
 ### Changed
 
 - Test credentials are generated at run time with `TestCredentials` instead of being written into
@@ -21,6 +40,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   added back, and a second test fails it if a credential's purpose is not a single plain
   lowercase word, since secret scanners read a compound purpose as the credential itself. The
   `laranail/package-tools` floor is now `^0.1.10`, the first release that ships both checks.
+
+- Codes are stored as HMAC-SHA256 of the identifier and the code, keyed with `APP_KEY`, instead of
+  encrypted. Encryption is reversible, so anyone with the database and the key could read live
+  codes; a hash cannot be read back, and a code issued to one identifier never validates for
+  another. The plain code is only on the model `generate()` returns.
+- `generate()` deletes any code the identifier already holds, so resending leaves one live code.
+- `composer test` runs with `--no-coverage`, so it passes on a machine without a coverage driver.
+- The `Tests` workflow runs on every pull request; its path filter meant a change to docs alone
+  never reported, which would block a merge once the check is required.
+- Removed the unused expectation and helper scaffolding from `tests/Pest.php`.
 
 - The `OtpService` is bound under `laranail.otp`, and the `Otp` facade resolves it there. `otp` is a
   flat container key any sibling package or the host application could also claim.
@@ -32,6 +61,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   facade instead. It may be removed in the next minor after 0.1. An application that rebinds `otp`
   itself now replaces the alias rather than the package's binding, so the facade keeps resolving
   the package's own service.
+
+### Fixed
+
+- Length, validity and attempts set in `.env` arrive as strings and were rejected by the typed
+  constructor; they are now validated as whole numbers of at least 1, with an error naming the
+  key. Values such as `8abc` or `1.5` are refused rather than truncated.
+- Codes drawn from multibyte characters (`OTP_CHARACTERS=αβγ`) were split into bytes and produced
+  invalid codes; characters are now split with `mb_str_split`.
+- Two requests with the same right code could both validate. A code is now consumed by one
+  conditional delete, and only the request that removed the row gets `true`.
+- `validate()` ran an extra existence query before deleting; it now runs one statement on success.
+- An empty `OTP_CHARACTERS` now fails when the service is built instead of producing empty codes.
+
+### Security
+
+- Codes can no longer be read from the database (hashing), reused by a race (atomic consume), or
+  left live after a resend (old codes cancelled), and each code allows only `max_attempts`
+  guesses, concurrent ones included. The limit is per code and a resend starts a new count, so
+  applications must also rate-limit code requests; `docs/recipes/limit-code-requests.md` shows how.
 
 ## [0.1.0] - 2026-09-01
 
