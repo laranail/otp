@@ -1,35 +1,34 @@
-# Laravel OTP
+# laranail/otp
 
-`laranail/otp` is a Laravel package for generating, storing, and validating one-time passwords backed by Eloquent.
+> One-time codes for Laravel, stored as keyed hashes, consumed atomically and limited by attempts.
 
-The package stores OTP tokens encrypted at rest, invalidates them on successful use, and supports automatic pruning of expired records through Laravel's `Prunable` model support.
+Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.1.x line.
 
-The package is managed by `Simtabi\Laranail\Otp\Services\OtpService` and exposed through the `Otp` facade alias.
+This package is private and proprietary, so it carries no registry or licence badge and its docs
+are not on the hosted docs site; they live in [`docs/`](docs/).
 
-## Requirements
-
-| Version | PHP          | Laravel    |
-|---------|--------------|------------|
-| 1.x     | 8.4.x, 8.5.x | 13.x       |
-
-## Installation
+## Install
 
 ```bash
 composer require laranail/otp
 ```
 
+The package resolves from GitHub, not Packagist; [Installation](docs/installation.md) lists the
+repositories to add first.
+
 ## Quick start guide and usage
 
 ### Getting started
 
-1. The package loads its migration automatically, so run it to create the `otps` table:
-   `php artisan migrate`.
-2. Optionally tune the defaults in `.env` (shown with their default values):
+1. Make sure the application has an `APP_KEY`; codes are hashed with it.
+2. Create the table: `php artisan migrate`. The package loads its two migrations itself.
+3. Optionally tune the defaults in `.env` (shown with their default values):
 
    ```dotenv
    OTP_LENGTH=6
    OTP_VALIDITY=10
    OTP_CHARACTERS=0123456789
+   OTP_MAX_ATTEMPTS=5
    ```
 
 ### Usage
@@ -40,152 +39,35 @@ use Simtabi\Laranail\Otp\Facades\Otp;
 $otp = Otp::generate('amara@example.com');   // send $otp->token to the user
 
 Otp::validate('amara@example.com', $otp->token);   // true
-Otp::validate('amara@example.com', $otp->token);   // false: tokens are single-use
+Otp::validate('amara@example.com', $otp->token);   // false: codes are single-use
 ```
 
-Reuse the matching validation rules in a request validator:
+The full walkthrough is in [Getting started](docs/getting-started.md); everything else is in the
+[Documentation](#documentation) index.
 
-```php
-Validator::make($input, [
-    'identifier' => ['required', 'string'],
-    'otp'        => Otp::getOtpValidationRules(),
-]);
-```
+## <a name="documentation"></a>Documentation
 
-The full walkthrough is in [Usage](#usage-reference); everything else is in this README until a `docs/` tree exists.
+### Guides
 
-## Configuration
+- [Installation](docs/installation.md) — requirements, repositories, migrations
+- [Getting started](docs/getting-started.md) — issue, send and check a code
+- [Configuration](docs/configuration.md) — length, lifetime, characters and attempts
+- [Architecture](docs/architecture.md) — why codes are hashed, consumed in one delete and limited
+- [Release](docs/release.md) — how a version is cut
 
-Publish the config file:
+### Reference
 
-```bash
-php artisan vendor:publish --tag=laranail::otp-config --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
-```
+- [`OtpService`](docs/tools/otp-service.md) — `generate`, `validate`, `getOtpValidationRules`
+- [`Otp` model](docs/tools/otp-model.md) — columns, scope, pruning
 
-The package configuration lives in `config/laranail/otp.php`.
+### Recipes
 
-The service provider merges the `otp` config, registers the `otp` singleton, loads package migrations, and publishes the config file and migrations when running in console mode.
+- [Limit code requests](docs/recipes/limit-code-requests.md) — rate-limit sends alongside the attempt limit
 
-```php
-return [
-    'length' => env('OTP_LENGTH', 6),
+## Contributing & security
 
-    'validity' => env('OTP_VALIDITY', 10),
-
-    'characters' => env('OTP_CHARACTERS', '0123456789'),
-];
-```
-
-## Environment Variables
-
-```dotenv
-OTP_LENGTH=6
-OTP_VALIDITY=10
-OTP_CHARACTERS=0123456789
-```
-
-## Migrations
-
-The package loads its migrations automatically. You can also publish them into your application:
-
-```bash
-php artisan vendor:publish --tag=laranail::otp-migrations --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
-```
-
-This creates the `otps` table with:
-
-- `identifier`
-- `token`
-- `expires_at`
-- timestamps
-
-## <a name="usage-reference"></a>Usage
-
-Generate an OTP for an identifier such as an email address or phone number:
-
-```php
-use Simtabi\Laranail\Otp\Facades\Otp;
-
-$otp = Otp::generate('user@example.com');
-
-$otp->identifier;
-$otp->token;
-$otp->expires_at;
-```
-
-Validate an OTP. Valid tokens are single-use and are deleted immediately after successful validation:
-
-```php
-use Simtabi\Laranail\Otp\Facades\Otp;
-
-$isValid = Otp::validate('user@example.com', '123456');
-
-if (! $isValid) {
-    return;
-}
-```
-
-Resolve the service directly when you do not want to use the facade:
-
-```php
-$otp = app('laranail.otp')->generate('user@example.com');
-```
-
-> The bare `otp` container key is a deprecated alias of `laranail.otp`. It still resolves the same
-> instance, and may be removed in the next minor after 0.1.
-
-## Validation Rules
-
-You can reuse the package validation rules in form requests or controllers:
-
-```php
-use Simtabi\Laranail\Otp\Facades\Otp;
-
-$rules = Otp::getOtpValidationRules();
-
-// ['required', 'string', 'min:6', 'max:6']
-```
-
-Example in a request validator:
-
-```php
-Validator::make($input, [
-    'identifier' => ['required', 'string'],
-    'otp'        => Otp::getOtpValidationRules(),
-]);
-```
-
-## Model Behavior
-
-The package model is `Simtabi\Laranail\Otp\Models\Otp`.
-
-It provides:
-
-- encrypted `token` storage
-- an `active()` scope for non-expired tokens
-- an `invalidate()` helper that deletes the token
-- `Prunable` support for deleting expired rows
-
-Prune expired OTPs with Laravel's prune command:
-
-```bash
-php artisan model:prune --model="Simtabi\Laranail\Otp\Models\Otp"
-```
-
-## Failure Handling
-
-`Otp::validate($identifier, $token)` returns `false` when:
-
-- the identifier has no active token
-- the token does not match
-- the token has already expired
-- the token has already been consumed
-
-## Testing
-
-```bash
-composer test
-```
+Run `composer test`, `composer lint` and `composer phpstan` before opening a pull request. Report
+vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
