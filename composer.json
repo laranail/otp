@@ -63,7 +63,7 @@
     "scripts": {
         "format": "@pint-fix",
         "test": [
-            "vendor/bin/pest --parallel"
+            "vendor/bin/pest --parallel --no-coverage"
         ],
         "pint": "@php vendor/bin/laranail-pint --test",
         "pint-fix": "@php vendor/bin/laranail-pint --parallel",
