@@ -14,8 +14,9 @@ describe(description: 'Otp', tests: function () {
         $otp = Otp::generate(identifier: $identifier);
         $dbOtp = OtpModel::query()->firstWhere(column: 'identifier', operator: '=', value: $identifier);
 
+        // The database keeps a keyed hash; only the returned model carries the plain code.
         expect(value: $dbOtp)->not->toBeNull()
-            ->and(value: $dbOtp->token)->toBe(expected: $otp->token)
+            ->and(value: $dbOtp->token)->not->toBe(expected: $otp->token)
             ->and(value: $dbOtp->identifier)->toBe(expected: $identifier)
             ->and(value: $otp->token)->toHaveLength(number: config(key: 'laranail.otp.length'));
     });
@@ -39,11 +40,10 @@ describe(description: 'Otp', tests: function () {
     });
 
     it(description: 'invalidates a token upon first use', closure: function () {
-        $otp = OtpModel::factory()->create();
+        $otp = Otp::generate(identifier: fake()->safeEmail());
 
-        Otp::validate(identifier: $otp->identifier, token: $otp->token);
-
-        expect(value: $otp->fresh())->toBeNull();
+        expect(value: Otp::validate(identifier: $otp->identifier, token: $otp->token))->toBeTrue()
+            ->and(value: $otp->fresh())->toBeNull();
     });
 
     it(description: 'cannot validate with an invalid token', closure: function () {
@@ -84,13 +84,13 @@ describe(description: 'Otp', tests: function () {
         expect(value: $rules)->toBe(['required', 'string', 'min:' . config(key: 'laranail.otp.length'), 'max:' . config(key: 'laranail.otp.length')]);
     });
 
-    it(description: 'encrypts the token when saving to the database', closure: function () {
-        $otp = OtpModel::factory()->create(attributes: ['token' => TestCredentials::secret('stored', 3)]);
+    it(description: 'never stores the plain code in the database', closure: function () {
+        $otp = Otp::generate(identifier: fake()->safeEmail());
 
         $record = DB::table(table: 'otps')->first();
 
         expect(value: $record->token)->not->toBe(expected: $otp->token)
-            ->and(value: mb_strlen(string: $record->token) > 50)->toBeTrue();
+            ->and(value: mb_strlen(string: $record->token))->toBe(expected: 64);
     });
 
     it(description: 'can prune expired otps', closure: function () {
