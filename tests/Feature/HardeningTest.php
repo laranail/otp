@@ -32,7 +32,7 @@ it('accepts numeric settings that arrive as strings, as .env values do (F-001)',
         ->and($otp->expires_at->diffInMinutes(now(), absolute: true))->toEqualWithDelta(15, 0.1);
 });
 
-it('reads its numeric env values as integers in the shipped config file (F-001)', function (): void {
+it('passes env strings through the shipped config for the provider to validate (F-001)', function (): void {
     putenv('OTP_LENGTH=8');
     putenv('OTP_MAX_ATTEMPTS=3');
 
@@ -43,10 +43,25 @@ it('reads its numeric env values as integers in the shipped config file (F-001)'
         putenv('OTP_MAX_ATTEMPTS');
     }
 
-    expect($config['length'])->toBe(8)
-        ->and($config['validity'])->toBe(10)
-        ->and($config['max_attempts'])->toBe(3);
+    config(['laranail.otp' => $config]);
+    $service = freshOtpService();
+
+    expect($service->generate('ama@example.com')->token)->toHaveLength(8)
+        ->and($config['validity'])->toBe(10);
 });
+
+it('rejects a numeric setting with trailing text instead of truncating it (F-001)', function (): void {
+    putenv('OTP_LENGTH=8abc');
+
+    try {
+        $config = require dirname(__DIR__, 2) . '/config/otp.php';
+    } finally {
+        putenv('OTP_LENGTH');
+    }
+
+    config(['laranail.otp' => $config]);
+    freshOtpService();
+})->throws(InvalidArgumentException::class, '[laranail.otp.length] must be a positive integer');
 
 it('rejects a setting that is not a positive integer with a clear message (F-001)', function (): void {
     config(['laranail.otp.length' => '0']);
@@ -95,8 +110,8 @@ it('cancels earlier codes when a new one is generated (F-003)', function (): voi
     $first = Otp::generate('ama@example.com');
     $second = Otp::generate('ama@example.com');
 
-    expect(Otp::validate('ama@example.com', $first->token))->toBe($first->token === $second->token)
-        ->and(OtpModel::query()->where('identifier', 'ama@example.com')->count())->toBeLessThanOrEqual(1);
+    expect(OtpModel::query()->where('identifier', 'ama@example.com')->count())->toBe(1)
+        ->and(Otp::validate('ama@example.com', $second->token))->toBeTrue();
 });
 
 it('consumes a code with one conditional delete, so two validations cannot both succeed (F-004, F-006)', function (): void {
@@ -113,6 +128,42 @@ it('consumes a code with one conditional delete, so two validations cannot both 
         ->and($queries->filter(fn (string $sql): bool => str_starts_with(strtolower($sql), 'delete'))->count())->toBe(1)
         ->and($queries->contains(fn (string $sql): bool => str_contains(strtolower($sql), 'exists')))->toBeFalse()
         ->and($queries->contains(fn (string $sql): bool => str_starts_with(strtolower($sql), 'select')))->toBeFalse();
+});
+
+it('reserves an attempt before comparing the code, so parallel guesses cannot exceed the limit (F-002)', function (): void {
+    $otp = Otp::generate('ama@example.com');
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    Otp::validate('ama@example.com', wrongCodeFor($otp->token));
+    $queries = collect(DB::getQueryLog())->pluck('query')->map(fn (string $sql): string => strtolower($sql));
+    DB::disableQueryLog();
+
+    // Each request must win a bounded increment before it may compare a code. Comparing first
+    // lets any number of concurrent guesses run while the counter still reads zero.
+    expect($queries->first())->toStartWith('update')
+        ->and($queries->first())->toContain('"attempts" < ?');
+});
+
+it('refuses to compare a code once the attempt budget is reserved, even the right one (F-002)', function (): void {
+    config(['laranail.otp.max_attempts' => 3]);
+    $service = freshOtpService();
+    $otp = $service->generate('ama@example.com');
+
+    // As if three concurrent guesses had each reserved an attempt and not yet finished.
+    OtpModel::query()->where('identifier', 'ama@example.com')->update(['attempts' => 3]);
+
+    expect($service->validate('ama@example.com', $otp->token))->toBeFalse()
+        ->and(OtpModel::query()->where('identifier', 'ama@example.com')->count())->toBe(0);
+});
+
+it('does not count a guess against an expired code (F-002)', function (): void {
+    $otp = Otp::generate('ama@example.com');
+    OtpModel::query()->where('identifier', 'ama@example.com')->update(['expires_at' => now()->subMinute()]);
+
+    Otp::validate('ama@example.com', wrongCodeFor($otp->token));
+
+    expect(OtpModel::query()->where('identifier', 'ama@example.com')->value('attempts'))->toBe(0);
 });
 
 it('generates valid tokens of the right length from a multibyte character set (F-005)', function (): void {

@@ -18,7 +18,8 @@ and may be removed in the next minor after 0.1.
 
 Before this release the code was stored encrypted, which is reversible: anyone with the database and
 `APP_KEY` could read live codes. It is now stored as HMAC-SHA256 of the identifier and the code,
-keyed with `APP_KEY`. The identifier is part of the hash, so a code issued to one identifier never
+keyed with `APP_KEY`. Rotating `APP_KEY` invalidates every live code (`APP_PREVIOUS_KEYS` is
+not consulted), which is harmless because codes live only minutes. The identifier is part of the hash, so a code issued to one identifier never
 validates for another. Validation hashes the submitted code and looks for an equal row, so the plain
 code exists only in the response to `generate()`.
 
@@ -30,9 +31,19 @@ not expired, under the attempt limit) and returns `true` only if it removed a ro
 
 ## Why attempts are limited
 
-A short numeric code can be found by guessing if guesses are free. Each wrong code increments
-`attempts` on the identifier's active code, and a code that reaches `max_attempts` is deleted.
-Issuing a new code cancels the old one, so resending never leaves several codes live at once.
+A short numeric code can be found by guessing if guesses are free. Every call to `validate()`
+first reserves an attempt with one bounded `UPDATE` (`attempts = attempts + 1` where
+`attempts < max_attempts`), and only a call that won a reservation compares its code. So a burst
+of concurrent guesses can compare no more than `max_attempts` codes, and a code whose attempts
+reach the limit is deleted.
+
+The limit is per code, and issuing a new code starts a fresh count, so the request limit in
+[Limit code requests](recipes/limit-code-requests.md) is required, not optional: without it, a
+guesser who keeps asking for codes gets `max_attempts` guesses each time.
+
+Issuing a new code deletes the codes the identifier held. Two resends at the same instant can each
+delete and then each insert, so briefly leaving two live codes; the request limit keeps that rare
+and both still expire.
 
 ## Cleanup
 

@@ -24,8 +24,9 @@ if (! Otp::validate('amara@example.com', $request->input('otp'))) {
 }
 ```
 
-A right code is consumed: it validates once. A wrong code counts as an attempt, and after
-`OTP_MAX_ATTEMPTS` wrong attempts (5 by default) the code is deleted and the user needs a new one.
+A right code is consumed: it validates once. Each check uses one of the code's `OTP_MAX_ATTEMPTS`
+attempts (5 by default); when they are used up the code is deleted and the user needs a new one.
+Rate-limit code requests too: see [Limit code requests](recipes/limit-code-requests.md).
 
 ## Validate the input's shape
 

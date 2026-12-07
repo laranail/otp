@@ -13,8 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   config) on every pull request. Nothing in CI checked formatting before, so a pull request could
   merge unformatted. It has no path filter, so it can be made a required check.
 
-- An attempt limit: each wrong code counts against the identifier's active code, and after
-  `laranail.otp.max_attempts` wrong codes (`OTP_MAX_ATTEMPTS`, default 5) the code is deleted. A
+- An attempt limit: every `validate()` call reserves one of the code's
+  `laranail.otp.max_attempts` attempts (`OTP_MAX_ATTEMPTS`, default 5) before it compares the code,
+  so concurrent guesses cannot exceed the limit, and a code that uses them all is deleted. A
   new migration, `update_otps_table_add_attempts`, adds the `attempts` column.
 - Larastan at level 8 (`composer phpstan`), run by the `Static analysis` workflow.
 - A `docs/` tree: installation, getting started, configuration, architecture, release, a
@@ -23,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade
 
-- Run `php artisan migrate` to add the `attempts` column.
+- Run `php artisan migrate` to add the `attempts` column. An application that published 0.1.0's
+  migrations should publish the new one as well.
 - Codes issued before the upgrade were stored encrypted and will no longer validate. They expire
   within `OTP_VALIDITY` minutes, so users holding one ask for a new code.
 - The application needs an `APP_KEY`; issuing or checking a code without one throws.
@@ -63,8 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Length, validity and attempts set in `.env` arrive as strings and were rejected by the typed
-  constructor; they are now cast in the config file and validated as whole numbers of at least 1,
-  with an error naming the key.
+  constructor; they are now validated as whole numbers of at least 1, with an error naming the
+  key. Values such as `8abc` or `1.5` are refused rather than truncated.
 - Codes drawn from multibyte characters (`OTP_CHARACTERS=αβγ`) were split into bytes and produced
   invalid codes; characters are now split with `mb_str_split`.
 - Two requests with the same right code could both validate. A code is now consumed by one
@@ -74,8 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- Codes can no longer be read from the database (hashing), brute-forced without limit (attempt
-  limit), reused by a race (atomic consume), or left live after a resend (old codes cancelled).
+- Codes can no longer be read from the database (hashing), reused by a race (atomic consume), or
+  left live after a resend (old codes cancelled), and each code allows only `max_attempts`
+  guesses, concurrent ones included. The limit is per code and a resend starts a new count, so
+  applications must also rate-limit code requests; `docs/recipes/limit-code-requests.md` shows how.
 
 ## [0.1.0] - 2026-09-01
 

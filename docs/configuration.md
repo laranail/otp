@@ -12,7 +12,7 @@ Four settings, each readable from `.env`.
 | `laranail.otp.max_attempts` | `OTP_MAX_ATTEMPTS` | `5` | Wrong codes an identifier may submit before its code is deleted |
 
 Length, validity and attempts must be whole numbers of at least 1. Values from `.env` arrive as
-strings and are accepted; anything else (`0`, `abc`) fails with a message naming the key when the
+strings and are accepted; anything else (`0`, `abc`, `8abc`, `1.5`) fails with a message naming the key when the
 service is first resolved. Characters must not be empty.
 
 ## Publish the config file

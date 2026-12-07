@@ -13,7 +13,7 @@ return [
     | Shorter values are easier to read, but reduce the usable keyspace.
     |
     */
-    'length' => (int) env(key: 'OTP_LENGTH', default: 6),
+    'length' => env(key: 'OTP_LENGTH', default: 6),
 
     /*
     |--------------------------------------------------------------------------
@@ -25,7 +25,7 @@ return [
     | Longer windows may aid delivery, but they increase the reuse risk.
     |
     */
-    'validity' => (int) env(key: 'OTP_VALIDITY', default: 10),
+    'validity' => env(key: 'OTP_VALIDITY', default: 10),
 
     /*
     |--------------------------------------------------------------------------
@@ -49,5 +49,5 @@ return [
     | by guessing, so keep this low and ask the user to request a new code.
     |
     */
-    'max_attempts' => (int) env(key: 'OTP_MAX_ATTEMPTS', default: 5),
+    'max_attempts' => env(key: 'OTP_MAX_ATTEMPTS', default: 5),
 ];

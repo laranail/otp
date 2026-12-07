@@ -38,8 +38,10 @@ php artisan migrate
 ```
 
 This runs two migrations, in order: `create_otps_table` (`identifier`, `token`, `expires_at`,
-timestamps) and `update_otps_table_add_attempts` (adds `attempts`). An application that installed an
-earlier version gets only the second one.
+timestamps) and `update_otps_table_add_attempts` (adds `attempts`). An application that ran the package's
+own migrations for an earlier version gets only the second one. One that published 0.1.0's
+`create_otps_table` into its own `database/migrations` should publish the new migration too, or
+the package's copy of `create_otps_table` will try to create the table again.
 
 To keep copies in the application instead, publish them:
 

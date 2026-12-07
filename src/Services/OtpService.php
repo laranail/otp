@@ -55,24 +55,37 @@ class OtpService
     /**
      * Consume the code if it is right, active and under the attempt limit.
      *
-     * The check and the consumption are one conditional delete, so two concurrent requests
-     * with the same code cannot both succeed. A wrong code counts against every active code
-     * the identifier holds, and a code that reaches the limit is deleted.
+     * Every call first reserves an attempt with a bounded increment, so concurrent guesses
+     * cannot compare more codes than the limit allows. The right code is then consumed by one
+     * conditional delete, so two requests with the same code cannot both succeed. A code whose
+     * attempts reach the limit is deleted.
      */
     public function validate(string $identifier, #[SensitiveParameter] string $token): bool
     {
+        $reserved = Otp::query()
+            ->active()
+            ->where(column: 'identifier', operator: '=', value: $identifier)
+            ->where(column: 'attempts', operator: '<', value: $this->maxAttempts)
+            ->increment(column: 'attempts');
+
+        if ($reserved === 0) {
+            $this->deleteExhausted(identifier: $identifier);
+
+            return false;
+        }
+
         $consumed = Otp::query()
             ->active()
             ->where(column: 'identifier', operator: '=', value: $identifier)
             ->where(column: 'token', operator: '=', value: $this->hash(identifier: $identifier, token: $token))
-            ->where(column: 'attempts', operator: '<', value: $this->maxAttempts)
+            ->where(column: 'attempts', operator: '<=', value: $this->maxAttempts)
             ->delete();
 
         if ($consumed > 0) {
             return true;
         }
 
-        $this->recordFailedAttempt(identifier: $identifier);
+        $this->deleteExhausted(identifier: $identifier);
 
         return false;
     }
@@ -90,13 +103,8 @@ class OtpService
         ];
     }
 
-    private function recordFailedAttempt(string $identifier): void
+    private function deleteExhausted(string $identifier): void
     {
-        Otp::query()
-            ->active()
-            ->where(column: 'identifier', operator: '=', value: $identifier)
-            ->increment(column: 'attempts');
-
         Otp::query()
             ->where(column: 'identifier', operator: '=', value: $identifier)
             ->where(column: 'attempts', operator: '>=', value: $this->maxAttempts)
