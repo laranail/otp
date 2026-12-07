@@ -9,7 +9,7 @@ use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 
 describe(description: 'Otp', tests: function () {
     it(description: 'can generate an otp and save it to the database', closure: function () {
-        $identifier = 'example@gmail.com';
+        $identifier = 'example@example.com';
 
         $otp = Otp::generate(identifier: $identifier);
         $dbOtp = OtpModel::query()->firstWhere(column: 'identifier', operator: '=', value: $identifier);
