@@ -14,7 +14,9 @@ use Simtabi\Laranail\Otp\Database\Factories\OtpFactory;
 #[Hidden(['token'])]
 class Otp extends Model
 {
+    /** @use HasFactory<OtpFactory> */
     use HasFactory;
+
     use Prunable;
 
     protected $guarded = [];
@@ -24,11 +26,19 @@ class Otp extends Model
         return new OtpFactory;
     }
 
+    /**
+     * @param Builder<self> $builder
+     *
+     * @return Builder<self>
+     */
     public function scopeActive(Builder $builder): Builder
     {
         return $builder->where(column: 'expires_at', operator: '>=', value: now());
     }
 
+    /**
+     * @return Builder<static>
+     */
     public function prunable(): Builder
     {
         return static::query()->where(column: 'expires_at', operator: '<', value: now());
