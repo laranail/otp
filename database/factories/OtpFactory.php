@@ -19,7 +19,8 @@ class OtpFactory extends Factory
     {
         return [
             'identifier' => fake()->unique()->safeEmail(),
-            'token'      => Str::random(length: 6),
+            // A stand-in for the keyed hash OtpService stores; use OtpService::generate() when a test needs the plain code.
+            'token'      => hash(algo: 'sha256', data: Str::random(length: 6)),
             'expires_at' => now()->addMinutes(value: 10),
         ];
     }

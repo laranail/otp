@@ -13,7 +13,7 @@ return [
     | Shorter values are easier to read, but reduce the usable keyspace.
     |
     */
-    'length' => env(key: 'OTP_LENGTH', default: 6),
+    'length' => (int) env(key: 'OTP_LENGTH', default: 6),
 
     /*
     |--------------------------------------------------------------------------
@@ -25,7 +25,7 @@ return [
     | Longer windows may aid delivery, but they increase the reuse risk.
     |
     */
-    'validity' => env(key: 'OTP_VALIDITY', default: 10),
+    'validity' => (int) env(key: 'OTP_VALIDITY', default: 10),
 
     /*
     |--------------------------------------------------------------------------
@@ -38,4 +38,16 @@ return [
     |
     */
     'characters' => env(key: 'OTP_CHARACTERS', default: '0123456789'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | OTP Maximum Attempts
+    |--------------------------------------------------------------------------
+    |
+    | Here you may define how many wrong codes an identifier may submit before
+    | its active code is deleted. Without a limit a six-digit code can be found
+    | by guessing, so keep this low and ask the user to request a new code.
+    |
+    */
+    'max_attempts' => (int) env(key: 'OTP_MAX_ATTEMPTS', default: 5),
 ];

@@ -42,7 +42,7 @@ class Otp extends Model
     protected function casts(): array
     {
         return [
-            'token'      => 'encrypted',
+            'attempts'   => 'integer',
             'expires_at' => 'immutable_datetime',
         ];
     }
