@@ -67,6 +67,7 @@ class CodeStore
             ->increment(column: 'attempts');
 
         if ($reserved === 0) {
+            $this->decoy(identifier: $identifier, settings: $settings, token: $token);
             $this->deleteExhausted(identifier: $identifier, settings: $settings);
 
             return false;
@@ -75,7 +76,7 @@ class CodeStore
         $consumed = Otp::query()
             ->active()
             ->where(column: 'identifier', operator: '=', value: $identifier)
-            ->where(column: 'token', operator: '=', value: $this->hash(settings: $settings, identifier: $identifier, token: $this->withoutSeparators(settings: $settings, token: $token)))
+            ->where(column: 'token', operator: '=', value: $this->hash(settings: $settings, identifier: $identifier, token: $this->normalise(settings: $settings, token: $token)))
             ->where(column: 'attempts', operator: '<=', value: $settings->maxAttempts)
             ->delete();
 
@@ -119,16 +120,42 @@ class CodeStore
             ->delete();
     }
 
-    private function withoutSeparators(Settings $settings, #[SensitiveParameter] string $token): string
+    /**
+     * Read a typed code the way the alphabet is meant to be read: without the separators people add,
+     * in upper case where the alphabet has no lower case, and with Crockford's look-alikes resolved.
+     */
+    private function normalise(Settings $settings, #[SensitiveParameter] string $token): string
     {
         $strip = (str_contains($settings->characters, '-') ? '' : '\-')
             . (preg_match('/\s/u', $settings->characters) === 1 ? '' : '\s');
 
-        if ($strip === '') {
-            return $token;
+        if ($strip !== '') {
+            $token = preg_replace('/[' . $strip . ']+/u', '', $token) ?? $token;
         }
 
-        return preg_replace('/[' . $strip . ']+/u', '', $token) ?? $token;
+        if ($settings->characters === Alphabet::Crockford->characters()) {
+            return strtr(strtoupper($token), ['O' => '0', 'I' => '1', 'L' => '1']);
+        }
+
+        if (preg_match('/[a-z]/', $settings->characters) !== 1 && preg_match('/[A-Z]/', $settings->characters) === 1) {
+            return strtoupper($token);
+        }
+
+        return $token;
+    }
+
+    /**
+     * Do the work a real comparison would, against a query that can match nothing, so an identifier
+     * that holds no code takes as many queries as a wrong guess and the response does not say which it was.
+     */
+    private function decoy(string $identifier, Settings $settings, #[SensitiveParameter] string $token): void
+    {
+        Otp::query()
+            ->active()
+            ->where(column: 'identifier', operator: '=', value: $identifier)
+            ->where(column: 'token', operator: '=', value: $this->hash(settings: $settings, identifier: $identifier, token: $this->normalise(settings: $settings, token: $token)))
+            ->whereRaw(sql: '0 = 1')
+            ->delete();
     }
 
     private function hash(Settings $settings, string $identifier, #[SensitiveParameter] string $token): string

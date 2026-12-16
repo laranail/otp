@@ -33,7 +33,7 @@ final readonly class Settings
         return new self(
             length: self::positiveInteger(config: $config, key: 'laranail.otp.length'),
             validity: self::positiveInteger(config: $config, key: 'laranail.otp.validity'),
-            characters: $config->string(key: 'laranail.otp.characters'),
+            characters: Alphabet::resolve($config->string(key: 'laranail.otp.characters')),
             maxAttempts: self::positiveInteger(config: $config, key: 'laranail.otp.max_attempts'),
             key: $config->string(key: 'app.key'),
         );

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Code styles: `laranail.otp.characters` accepts the names `numeric`, `alphanumeric` and `crockford`
+  (`Codes\Alphabet`) as well as a literal character set. A typed code is read the way its alphabet is
+  meant to be: upper case where the alphabet has no lower case, and Crockford's look-alikes resolved.
+  `Codes\CodeFormat` groups a code for display (`123-456`). `validate()` now runs a decoy query for an
+  identifier that holds no code, so it takes as many queries as a wrong guess.
 - Authenticator secrets: the `otp_secrets` table (skipped with `laranail.otp.secrets.migrate` set to
   `false`), the `Eloquent\OtpSecret` model with an encrypted secret, the `Eloquent\HasOtp` trait for
   owners, and `Secrets\SecretManager` to enrol, confirm, verify and remove TOTP and HOTP secrets. An owner

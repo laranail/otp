@@ -21,6 +21,14 @@ service is first resolved. Characters must not be empty.
 php artisan vendor:publish --tag=laranail::otp-config --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
 ```
 
+## Alphabets
+
+`laranail.otp.characters` (`OTP_CHARACTERS`) takes the characters themselves or one of three names:
+`numeric` (`0123456789`), `alphanumeric` (`A-Z0-9`) and `crockford` (Crockford's base32, without
+`I`, `L`, `O` and `U`, so a code read aloud or copied by hand is not mistaken). A code typed in lower
+case is accepted when the alphabet has no lower case, and a Crockford code typed with `O`, `I` or
+`L` is read as `0`, `1` and `1`. An alphabet that mixes cases stays exact.
+
 ## Authenticator secrets
 
 | Key | Env | Default | Meaning |
