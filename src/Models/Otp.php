@@ -11,6 +11,12 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Simtabi\Laranail\Otp\Database\Factories\OtpFactory;
 
+/**
+ * @property string $identifier
+ * @property string $token
+ * @property int $attempts
+ * @property \Carbon\CarbonImmutable $expires_at
+ */
 #[Hidden(['token'])]
 class Otp extends Model
 {

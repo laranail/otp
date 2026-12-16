@@ -85,6 +85,10 @@ final readonly class Limits
 
     public function verified(string $subject): void
     {
+        if (! $this->enabled()) {
+            return;
+        }
+
         $this->limiter->clear($this->key('subject', $subject) . ':verify');
     }
 

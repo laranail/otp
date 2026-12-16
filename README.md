@@ -57,6 +57,7 @@ The full walkthrough is in [Getting started](docs/getting-started.md); everythin
 
 ### Reference
 
+- [`Otp` manager](docs/tools/otp-manager.md) — fluent builders, subjects, `Otp::fake()`
 - [`OtpService`](docs/tools/otp-service.md) — `generate`, `validate`, `getOtpValidationRules`
 - [`Otp` model](docs/tools/otp-model.md) — columns, scope, pruning
 

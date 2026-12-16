@@ -58,6 +58,7 @@ it('resolves its facade through the vendor-scoped binding, not the deprecated al
     // alias the package is asking everyone else to stop using.
     $accessor = (new ReflectionMethod(Otp::class, 'getFacadeAccessor'))->invoke(null);
 
-    expect($accessor)->toBe('laranail.otp')
-        ->and(Otp::getFacadeRoot())->toBe(app('laranail.otp'));
+    expect($accessor)->not->toBe('otp')
+        ->and($accessor)->toBe(Simtabi\Laranail\Otp\Contracts\Otp::class)
+        ->and(Otp::getFacadeRoot())->toBeInstanceOf(Simtabi\Laranail\Otp\Contracts\Otp::class);
 });

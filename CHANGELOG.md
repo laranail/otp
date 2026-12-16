@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Manager: `Contracts\Otp` and the `Otp` facade give immutable builders for delivered codes (`code()`,
+  `verify()`), magic links, recovery codes and authenticator enrolment. A subject can be any user instance
+  (an Eloquent model or an `Authenticatable`). `send()` checks limits first and forgets the code when delivery
+  fails. `Otp::fake()` captures delivery and switches limits off. The 0.1.x facade calls are delegated.
 - Magic links: `Links\MagicLinks` issues a signed, expiring URL and accepts it once. The server row holds
   keyed hashes only, a link offered for another purpose is not burned, and `revoke` ends all links for a
   subject and purpose.

@@ -7,6 +7,7 @@ namespace Simtabi\Laranail\Otp\Providers;
 use Psr\Log\LoggerInterface;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Routing\UrlGenerator;
+use Simtabi\Laranail\Otp\Support\Otp;
 use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Demo\Mode\DemoMode;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
@@ -30,6 +31,7 @@ use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
 use Simtabi\Laranail\Otp\Delivery\CodeNotification;
 use Simtabi\Laranail\Otp\Http\Middleware\ExposeCode;
 use Simtabi\Laranail\Otp\Http\Middleware\RequireMode;
+use Simtabi\Laranail\Otp\Contracts\Otp as OtpContract;
 use Simtabi\Laranail\Otp\Delivery\NotificationChannel;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
@@ -109,6 +111,15 @@ class OtpServiceProvider extends PackageServiceProvider
             return $registry;
         });
         $this->app->bind(abstract: MagicLinks::class, concrete: static fn (Application $app): MagicLinks => new MagicLinks($app->make(UrlGenerator::class), $app->make(Repository::class)));
+
+        $this->app->bind(abstract: OtpContract::class, concrete: static fn (Application $app): OtpContract => new Otp(
+            store: $app->make(self::BINDING),
+            deliverer: $app->make(Deliverer::class),
+            limits: $app->make(Limits::class),
+            links: $app->make(MagicLinks::class),
+            recovery: $app->make(RecoveryCodes::class),
+            secrets: $app->make(SecretManager::class),
+        ));
 
         $this->app->bind(abstract: Limits::class, concrete: static fn (Application $app): Limits => new Limits($app->make(RateLimiter::class), $app->make(Repository::class), $app->make(Dispatcher::class)));
 
