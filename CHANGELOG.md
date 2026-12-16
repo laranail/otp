@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Table and connection: `laranail.otp.table` (`OTP_TABLE`) and `laranail.otp.connection` (`OTP_CONNECTION`) name where
+  delivered codes and magic links are kept, so an application with a populated table of its own can keep it. The
+  migrations create the configured table only when it is missing.
 - Docs: installation, getting started, architecture, release and upgrade notes rewritten for 0.2, and a page for
   each subsystem (TOTP and apps, recovery codes, magic links, channels, limits, dev and demo mode, events and
   alerts, cleanup). A conformance test fails on a page missing from the README index, a wrong footer, an

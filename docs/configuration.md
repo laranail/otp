@@ -15,6 +15,15 @@ Length, validity and attempts must be whole numbers of at least 1. Values from `
 strings and are accepted; anything else (`0`, `abc`, `8abc`, `1.5`) fails with a message naming the key when the
 service is first resolved. Characters must not be empty.
 
+## Table and connection
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.table` | `OTP_TABLE` | `otps` | table for delivered codes and magic links |
+| `laranail.otp.connection` | `OTP_CONNECTION` | default | database connection for that table |
+
+Name a table that already holds one-time codes, with the columns `identifier`, `token`, `attempts`, `expires_at` and timestamps, to keep it instead of migrating rows. The migrations create the configured table only when it does not exist.
+
 ## Publish the config file
 
 ```bash

@@ -53,6 +53,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Table and Connection
+    |--------------------------------------------------------------------------
+    |
+    | Where delivered codes and magic links are kept. Name a table that already
+    | holds them, with the same columns, to keep it instead of migrating rows.
+    | A null connection is the application's default.
+    |
+    */
+    'table'      => env(key: 'OTP_TABLE', default: 'otps'),
+    'connection' => env(key: 'OTP_CONNECTION'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Authenticator Secrets
     |--------------------------------------------------------------------------
     |
