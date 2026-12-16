@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Added
 
 - The test base reads `DB_CONNECTION` (`mysql` or `pgsql`, with the usual `DB_*` variables) so the whole suite can run on a real server, and a new test rolls every migration back and forward again. Both ran green on SQLite, MySQL 8.0 and PostgreSQL 16.
@@ -191,5 +193,6 @@ free to change; only the latest tag receives fixes.
 - Eloquent model and migration for stored codes.
 - Service provider registering the services and the facade.
 
-[Unreleased]: https://github.com/laranail/otp/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/laranail/otp/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/laranail/otp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/laranail/otp/compare/v0.1.0...v0.1.1
