@@ -31,6 +31,34 @@ final readonly class Hotp
         return preg_replace('/[\s\-]+/', '', $code) ?? $code;
     }
 
+    /**
+     * Find the counter from two consecutive codes, for a device that drifted past the look-ahead (RFC 4226 section 7.4).
+     *
+     * Returns the counter to store next (the second code's counter plus one), or null. The two codes
+     * must be consecutive, so one guessed code cannot move the counter.
+     */
+    public function resync(#[SensitiveParameter] string $key, #[SensitiveParameter] string $first, #[SensitiveParameter] string $second, int $counter, int $window): ?int
+    {
+        $first = self::normalise(code: $first);
+        $second = self::normalise(code: $second);
+
+        if (strlen($first) !== $this->digits || strlen($second) !== $this->digits || ! ctype_digit($first . $second)) {
+            return null;
+        }
+
+        $next = null;
+
+        for ($candidate = $counter; $candidate <= $counter + max(0, $window); $candidate++) {
+            $both = hash_equals($this->generate($key, $candidate), $first) & hash_equals($this->generate($key, $candidate + 1), $second);
+
+            if ($both === 1 && $next === null) {
+                $next = $candidate + 2;
+            }
+        }
+
+        return $next;
+    }
+
     public function generate(#[SensitiveParameter] string $key, int $counter): string
     {
         if (strlen($key) < self::MIN_KEY_BYTES) {

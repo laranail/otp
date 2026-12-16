@@ -7,8 +7,11 @@ namespace Simtabi\Laranail\Otp\Providers;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
 use Illuminate\Contracts\Config\Repository;
 use Simtabi\Laranail\Package\Tools\Package;
+use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 use Illuminate\Contracts\Foundation\Application;
+use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 
 class OtpServiceProvider extends PackageServiceProvider
@@ -38,6 +41,8 @@ class OtpServiceProvider extends PackageServiceProvider
     public function packageRegistered(): void
     {
         $this->app->singleton(abstract: self::BINDING, concrete: static fn (Application $app): CodeStore => new ConfiguredCodeStore(config: $app->make(Repository::class)));
+
+        $this->app->bind(abstract: ReplayGuard::class, concrete: static fn (Application $app): ReplayGuard => new CacheReplayGuard(cache: $app->make(CacheRepository::class)));
 
         // The bare `otp` key is a flat container name any sibling package or the host
         // application could also claim. Kept as an alias so existing app('otp') callers

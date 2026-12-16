@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Replay protection: `Contracts\ReplayGuard`, a cache-backed `Replay\CacheReplayGuard` (atomic `add()`, the
+  subject hashed out of the key) and `Verification\TotpVerifier`, which accepts a time step once per
+  subject and claims it only for a right code. `Hotp::resync()` recovers a drifted counter from two
+  consecutive codes (RFC 4226 section 7.4).
 - `Algorithms\Hotp` (RFC 4226) and `Algorithms\Totp` (RFC 6238) with SHA-1, SHA-256 and SHA-512, 6 to 8
   digits and a configurable period. `verify()` compares every candidate in the window and returns the
   matched counter or time step, so a caller can refuse a replay. `Base32` (RFC 4648), `Secret`
