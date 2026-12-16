@@ -1,11 +1,10 @@
 # laranail/otp
 
-> One-time codes for Laravel, stored as keyed hashes, consumed atomically and limited by attempts.
+> One-time passwords for Laravel: delivered codes, authenticator apps (TOTP and HOTP), recovery codes and magic links, with a fluent API, form requests, Blade components and a vanilla JavaScript module.
 
-Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.1.x line.
+Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.2 line.
 
-The repository is currently private and not listed on Packagist, so it carries no registry badge; its
-docs live in [`docs/`](docs/). The licence is MIT.
+The repository is currently private and not listed on Packagist, so it carries no registry badge; its docs live in [`docs/`](docs/). The licence is MIT.
 
 ## Install
 
@@ -20,26 +19,23 @@ repositories to add first.
 
 ### Getting started
 
-1. Make sure the application has an `APP_KEY`; codes are hashed with it.
-2. Create the table: `php artisan migrate`. The package loads its two migrations itself.
-3. Optionally tune the defaults in `.env` (shown with their default values):
-
-   ```dotenv
-   OTP_LENGTH=6
-   OTP_VALIDITY=10
-   OTP_CHARACTERS=0123456789
-   OTP_MAX_ATTEMPTS=5
-   ```
+1. Make sure the application has an `APP_KEY`; codes and secrets are protected with it.
+2. Create the tables: `php artisan migrate`. The package loads its migrations itself.
+3. Install `illuminate/notifications` and `illuminate/mail` if codes go out by mail.
+4. Check the setup: `php artisan laranail::otp.doctor`.
 
 ### Usage
 
 ```php
 use Simtabi\Laranail\Otp\Facades\Otp;
 
-$otp = Otp::generate('amara@example.com');   // send $otp->token to the user
+Otp::code()->for($user)->purpose('login')->via('mail')->to($user->email)->send();
 
-Otp::validate('amara@example.com', $otp->token);   // true
-Otp::validate('amara@example.com', $otp->token);   // false: codes are single-use
+Otp::verify($user, 'login')->code($request->string('code'))->passes();   // true once; codes are single-use
+```
+
+```blade
+<x-laranail-otp::form action="{{ route('otp.verify') }}" />
 ```
 
 The full walkthrough is in [Getting started](docs/getting-started.md); everything else is in the
@@ -49,20 +45,29 @@ The full walkthrough is in [Getting started](docs/getting-started.md); everythin
 
 ### Guides
 
-- [Installation](docs/installation.md) — requirements, repositories, migrations
-- [Getting started](docs/getting-started.md) — issue, send and check a code
-- [Configuration](docs/configuration.md) — length, lifetime, characters and attempts
-- [Architecture](docs/architecture.md) — why codes are hashed, consumed in one delete and limited
+- [Installation](docs/installation.md) — requirements, repositories, tables, publish tags
+- [Getting started](docs/getting-started.md) — send, check, add the form, authenticator and recovery codes
+- [Configuration](docs/configuration.md) — every setting under `laranail.otp`
+- [Architecture](docs/architecture.md) — how codes are stored, consumed and limited, and why
+- [Upgrading](docs/upgrading.md) — from 0.1.x
 - [Release](docs/release.md) — how a version is cut
 
 ### Reference
 
 - [`Otp` manager](docs/tools/otp-manager.md) — fluent builders, subjects, `Otp::fake()`
+- [Authenticator apps and TOTP](docs/tools/totp.md) — enrol, confirm, verify, app registry
+- [Recovery codes](docs/tools/recovery-codes.md) — hashed and reversible strategies
+- [Magic links](docs/tools/magic-links.md) — signed, expiring, single-use
+- [Delivery channels](docs/tools/channels.md) — mail, log and your own
+- [Limits](docs/tools/limits.md) — cooldown, send ceiling, verify lockout
+- [Dev and demo mode](docs/tools/dev-and-demo-mode.md) — sandbox, fixed code, middleware
+- [Events and security alerts](docs/tools/events-and-alerts.md) — what is dispatched and when
+- [Cleanup](docs/tools/cleanup.md) — the prune command
 - [Doctor command](docs/tools/doctor.md) — eight setup checks, `--strict` for deploys
 - [Blade components](docs/tools/blade-components.md) — `input`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`
 - [JavaScript module](docs/tools/javascript.md) — controller, mounting, WebOTP, events
 - [Rules and form requests](docs/tools/rules-and-requests.md) — `OtpFormat`, `ValidOtp`, `VerifyOtpRequest`, `SendOtpRequest`
-- [`OtpService`](docs/tools/otp-service.md) — `generate`, `validate`, `getOtpValidationRules`
+- [`OtpService`](docs/tools/otp-service.md) — the 0.1.x service (deprecated)
 - [`Otp` model](docs/tools/otp-model.md) — columns, scope, pruning
 
 ### Recipes
@@ -71,7 +76,7 @@ The full walkthrough is in [Getting started](docs/getting-started.md); everythin
 
 ## Contributing & security
 
-Run `composer test`, `composer lint` and `composer phpstan` before opening a pull request. Report
+Run `composer test`, `composer lint`, `composer phpstan` and `npm install && npm test` before opening a pull request. Report
 vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License

@@ -1,6 +1,6 @@
 # Configuration
 
-Four settings, each readable from `.env`.
+Every setting under `laranail.otp`, each readable from `.env`; the first four shape every code.
 
 ## Settings
 
@@ -67,8 +67,10 @@ Two route middleware ship, named for the vendor and package:
 |---|---|---|---|
 | `laranail.otp.limits.enabled` | `OTP_LIMITS_ENABLED` | `true` | `false` turns every limit off |
 | `laranail.otp.limits.cooldown` | `OTP_LIMITS_COOLDOWN` | `60` | seconds before the same destination may be sent another code |
-| `laranail.otp.limits.send_max` / `send_window` | `OTP_LIMITS_SEND_MAX` / `_SEND_WINDOW` | `5` / `3600` | codes per destination per window |
-| `laranail.otp.limits.verify_max` / `verify_window` | `OTP_LIMITS_VERIFY_MAX` / `_VERIFY_WINDOW` | `10` / `900` | wrong codes per subject before lockout |
+| `laranail.otp.limits.send_max` | `OTP_LIMITS_SEND_MAX` | `5` | codes per destination per window |
+| `laranail.otp.limits.send_window` | `OTP_LIMITS_SEND_WINDOW` | `3600` | seconds the send count covers |
+| `laranail.otp.limits.verify_max` | `OTP_LIMITS_VERIFY_MAX` | `10` | wrong codes per subject before lockout |
+| `laranail.otp.limits.verify_window` | `OTP_LIMITS_VERIFY_WINDOW` | `900` | seconds the lockout counts and lasts |
 
 A `0` turns one limit off. `Limits::send($destination)` runs before delivery, `ensureCanVerify($subject)` before a
 check, `failedVerify($subject)` after a wrong code and `verified($subject)` after a right one. A refusal throws
@@ -101,12 +103,20 @@ Otp::totp()->forApp('acme-auth')->digits(8)->enroll($user);            // refuse
 Otp::totp()->uri($secret, $user->email, 'Acme');                       // the otpauth:// setup URI
 ```
 
+## Delivery
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.delivery.log` | `OTP_DELIVERY_LOG` | `false` | registers a `log` channel that writes the code itself to the log. Development only |
+
+The `mail` channel is registered whenever Laravel's notifications are installed. See [Channels](tools/channels.md).
+
 ## Events and security alerts
 
 Events carry owner and counts and never a code or secret: `CodeSent`, `CodeDeliveryFailed`, `CodeVerified`,
 `CodeVerificationFailed`, `CodeRateLimited`, `RecoveryCodeUsed`, `RecoveryCodesRegenerated`, `SecretEnrolled`,
 `SecretConfirmed`, `SecretRemoved`. With `laranail.otp.alerts.enabled` (`OTP_ALERTS`, default off) a notifiable
-owner is emailed when a recovery code is used, the set is replaced, or an authenticator is added or removed.
+owner is notified through `laranail.otp.alerts.channels` (default `['mail']`) when a recovery code is used, the set is replaced, or an authenticator is added or removed.
 Alerts are silent in dev and demo mode, and a missing or non-notifiable owner is skipped.
 
 ## Cleanup
