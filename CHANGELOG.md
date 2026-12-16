@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Delivery: `Contracts\Channel` and `ChannelRegistry`, `Delivery\Deliverer` (sends through a named
+  channel, classifies failures as `DeliveryFailure` and reports `CodeSent` and `CodeDeliveryFailed`,
+  which carry a masked destination and never the code or a transport's error text),
+  `NotificationChannel` (any Laravel notification channel, routed on demand), a `mail` channel registered
+  when notifications are installed, `ArrayChannel` for tests and `LogChannel`, which writes the code to
+  the log and is off unless `laranail.otp.delivery.log` is on.
 - Recovery codes: `Recovery\RecoveryCodes` issues a set (default 8 codes of 10 Crockford characters,
   shown `ABCDE-FGHJK`), uses one up through a conditional update, counts what remains and, under the
   `reversible` strategy, shows the unused ones again. The `otp_recovery_codes` table keeps a keyed

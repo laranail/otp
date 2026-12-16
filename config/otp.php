@@ -68,6 +68,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Delivery
+    |--------------------------------------------------------------------------
+    |
+    | The mail channel is registered whenever Laravel's notifications are
+    | installed. The log channel writes the code itself to the log, so it is off
+    | unless you turn it on, and only for development.
+    |
+    */
+    'delivery' => [
+        'log' => env(key: 'OTP_DELIVERY_LOG', default: false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Recovery Codes
     |--------------------------------------------------------------------------
     |

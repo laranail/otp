@@ -100,5 +100,9 @@
             "phpunit.xml",
             "pint.json"
         ]
+    },
+    "suggest": {
+        "illuminate/notifications": "Delivers codes through any Laravel notification channel; the mail channel needs it.",
+        "illuminate/mail": "Needed by the mail channel."
     }
 }

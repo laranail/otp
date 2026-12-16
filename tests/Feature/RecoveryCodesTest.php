@@ -78,7 +78,7 @@ it('accepts a code once', function (): void {
 it('reads a code as typed: lower case, no hyphen, look-alike letters', function (): void {
     $owner = recoveryOwner();
     $codes = recovery()->issue($owner, count: 40);
-    $withZero = collect($codes)->first(fn (string $c): bool => str_contains($c, '0'));
+    $withZero = collect($codes)->skip(1)->first(fn (string $c): bool => str_contains($c, '0'));
 
     expect(recovery()->consume($owner, strtolower(str_replace('-', '', $codes[0]))))->toBeTrue()
         ->and($withZero)->not->toBeNull()

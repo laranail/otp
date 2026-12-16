@@ -4,18 +4,28 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Otp\Providers;
 
+use Psr\Log\LoggerInterface;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
+use Illuminate\Notifications\Notification;
+use Simtabi\Laranail\Otp\Delivery\Message;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Package\Tools\Package;
+use Simtabi\Laranail\Otp\Delivery\Deliverer;
+use Simtabi\Laranail\Otp\Delivery\LogChannel;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 use Simtabi\Laranail\Otp\Secrets\SecretManager;
 use Illuminate\Contracts\Foundation\Application;
 use Simtabi\Laranail\Otp\Recovery\RecoveryCodes;
 use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
+use Simtabi\Laranail\Otp\Delivery\ChannelRegistry;
 use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
+use Simtabi\Laranail\Otp\Delivery\CodeNotification;
+use Simtabi\Laranail\Otp\Delivery\NotificationChannel;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
+use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
+use Simtabi\Laranail\Otp\Contracts\ChannelRegistry as ChannelRegistryContract;
 
 class OtpServiceProvider extends PackageServiceProvider
 {
@@ -60,6 +70,25 @@ class OtpServiceProvider extends PackageServiceProvider
         $this->app->bind(abstract: SecretManager::class, concrete: static fn (Application $app): SecretManager => new SecretManager(guard: $app->make(ReplayGuard::class)));
 
         $this->app->bind(abstract: RecoveryCodes::class, concrete: static fn (Application $app): RecoveryCodes => new RecoveryCodes(config: $app->make(Repository::class), events: $app->make(Dispatcher::class)));
+
+        $this->app->singleton(abstract: ChannelRegistryContract::class, concrete: static function (Application $app): ChannelRegistry {
+            $registry = new ChannelRegistry;
+
+            if (class_exists(Notification::class)) {
+                $registry->register('mail', new NotificationChannel(
+                    notifications: $app->make(NotificationDispatcher::class),
+                    route: 'mail',
+                    notification: static fn (Message $message): Notification => new CodeNotification($message),
+                ));
+            }
+
+            if (filter_var($app->make(Repository::class)->get('laranail.otp.delivery.log', false), FILTER_VALIDATE_BOOLEAN)) {
+                $registry->register('log', new LogChannel($app->make(LoggerInterface::class)));
+            }
+
+            return $registry;
+        });
+        $this->app->bind(abstract: Deliverer::class, concrete: static fn (Application $app): Deliverer => new Deliverer($app->make(ChannelRegistryContract::class), $app->make(Dispatcher::class)));
 
         // The bare `otp` key is a flat container name any sibling package or the host
         // application could also claim. Kept as an alias so existing app('otp') callers
