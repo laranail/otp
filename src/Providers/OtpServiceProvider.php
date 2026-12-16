@@ -8,6 +8,7 @@ use Simtabi\Laranail\Otp\Codes\CodeStore;
 use Illuminate\Contracts\Config\Repository;
 use Simtabi\Laranail\Package\Tools\Package;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
+use Simtabi\Laranail\Otp\Secrets\SecretManager;
 use Illuminate\Contracts\Foundation\Application;
 use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
@@ -34,8 +35,14 @@ class OtpServiceProvider extends PackageServiceProvider
         $package
             ->name(name: 'laranail/otp')
             ->hasConfigFile(configFileName: 'otp')
-            ->hasMigrations('create_otps_table', 'update_otps_table_add_attempts')
-            ->runsMigrations();
+            ->hasMigrations('create_otps_table', 'update_otps_table_add_attempts');
+
+        // Read before the package config is merged, so only an application's own setting can turn it off.
+        if (filter_var(config(key: 'laranail.otp.secrets.migrate', default: true), FILTER_VALIDATE_BOOLEAN)) {
+            $package->hasMigration('create_otp_secrets_table');
+        }
+
+        $package->runsMigrations();
     }
 
     public function packageRegistered(): void
@@ -43,6 +50,8 @@ class OtpServiceProvider extends PackageServiceProvider
         $this->app->singleton(abstract: self::BINDING, concrete: static fn (Application $app): CodeStore => new ConfiguredCodeStore(config: $app->make(Repository::class)));
 
         $this->app->bind(abstract: ReplayGuard::class, concrete: static fn (Application $app): ReplayGuard => new CacheReplayGuard(cache: $app->make(CacheRepository::class)));
+
+        $this->app->bind(abstract: SecretManager::class, concrete: static fn (Application $app): SecretManager => new SecretManager(guard: $app->make(ReplayGuard::class)));
 
         // The bare `otp` key is a flat container name any sibling package or the host
         // application could also claim. Kept as an alias so existing app('otp') callers

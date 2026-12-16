@@ -50,4 +50,19 @@ return [
     |
     */
     'max_attempts' => env(key: 'OTP_MAX_ATTEMPTS', default: 5),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Authenticator Secrets
+    |--------------------------------------------------------------------------
+    |
+    | Time-based and counter-based secrets are stored encrypted in this table.
+    | Set migrate to false when the application keeps its secrets elsewhere, so
+    | the package neither creates nor publishes the table.
+    |
+    */
+    'secrets' => [
+        'table'   => env(key: 'OTP_SECRETS_TABLE', default: 'otp_secrets'),
+        'migrate' => env(key: 'OTP_SECRETS_MIGRATE', default: true),
+    ],
 ];

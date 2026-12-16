@@ -21,6 +21,18 @@ service is first resolved. Characters must not be empty.
 php artisan vendor:publish --tag=laranail::otp-config --provider="Simtabi\Laranail\Otp\Providers\OtpServiceProvider"
 ```
 
+## Authenticator secrets
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.secrets.table` | `OTP_SECRETS_TABLE` | `otp_secrets` | table that holds enrolled authenticators |
+| `laranail.otp.secrets.migrate` | `OTP_SECRETS_MIGRATE` | `true` | set to `false` when the application keeps its secrets elsewhere; the package then neither loads nor publishes the table |
+
+Secrets are encrypted with the application key through Eloquent's `encrypted` cast. After a key
+change, list the old key in `APP_PREVIOUS_KEYS`; a secret that no key can decrypt never verifies.
+`migrate` is read before the package config is merged, so set it in the application's own
+`config/laranail/otp.php`, not only in the environment of a published copy.
+
 ## Choosing values
 
 - **Keyspace.** Six digits is a million codes. With five attempts per code, a guesser has about a

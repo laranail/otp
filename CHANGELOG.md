@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Authenticator secrets: the `otp_secrets` table (skipped with `laranail.otp.secrets.migrate` set to
+  `false`), the `Eloquent\OtpSecret` model with an encrypted secret, the `Eloquent\HasOtp` trait for
+  owners, and `Secrets\SecretManager` to enrol, confirm, verify and remove TOTP and HOTP secrets. An owner
+  may hold several; a secret counts only once a right code has confirmed it; an HOTP counter advances
+  through one conditional update, so two requests with the same code cannot both pass.
 - Replay protection: `Contracts\ReplayGuard`, a cache-backed `Replay\CacheReplayGuard` (atomic `add()`, the
   subject hashed out of the key) and `Verification\TotpVerifier`, which accepts a time step once per
   subject and claims it only for a right code. `Hotp::resync()` recovers a drifted counter from two
