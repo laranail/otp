@@ -57,7 +57,7 @@ it('creates and drops the configured table in its migrations, and leaves an exis
         ->and(Schema::hasColumn('custom_otps', 'attempts'))->toBeTrue();
 
     $create->up();   // a table that exists is left as it is
-    DB::table('custom_otps')->insert(['identifier' => 'x', 'token' => 'y', 'expires_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('custom_otps')->insert(['identifier' => 'x', 'token' => bin2hex(random_bytes(8)), 'expires_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
     $create->up();
     expect(DB::table('custom_otps')->count())->toBe(1);
 
