@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The test base reads `DB_CONNECTION` (`mysql` or `pgsql`, with the usual `DB_*` variables) so the whole suite can run on a real server, and a new test rolls every migration back and forward again. Both ran green on SQLite, MySQL 8.0 and PostgreSQL 16.
 - A `JavaScript` workflow runs the browser module's tests (`npm test`) on pull requests, and `tests/Architecture/WorkflowsTest.php`
   guards the workflows: pull requests only, a timeout on every job they run themselves, and an `npm test` step.
 - The repository is public: `SECURITY.md` names GitHub private vulnerability reporting first, and `composer.json`

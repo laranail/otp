@@ -41,7 +41,7 @@ php artisan migrate
 | `otp_secrets` | authenticator secrets | `OTP_SECRETS_MIGRATE=false` |
 | `otp_recovery_codes` | recovery codes | `OTP_RECOVERY_MIGRATE=false` |
 
-The migrations use plain columns. The test suite runs them on SQLite; MySQL and PostgreSQL runs are not part of it yet, so run `php artisan migrate` against your own database before relying on them. An application that published 0.1.0's `create_otps_table` into its own `database/migrations` should publish the new migrations too, or the package's copy of `create_otps_table` will try to create the table again.
+The migrations use plain columns. The suite runs them on SQLite by default, and the whole suite, including a rollback and re-migrate of every table, was also run against MySQL 8.0 and PostgreSQL 16 on 2026-12-16 (262 tests each). To repeat it, set `DB_CONNECTION` to `mysql` or `pgsql` with `DB_HOST`, `DB_PORT`, `DB_DATABASE` and `DB_USERNAME` (and `DB_PASSWORD` if needed) and run `vendor/bin/pest --no-coverage` serially: a real server keeps its tables between tests, so `--parallel` would share one database, and each test starts with `db:wipe`. An application that published 0.1.0's `create_otps_table` into its own `database/migrations` should publish the new migrations too, or the package's copy of `create_otps_table` will try to create the table again.
 
 ## Publish
 

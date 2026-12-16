@@ -111,3 +111,23 @@ it('lets a store run over a model of the callers choosing', function (): void {
     $store->forget('ama@example.com');
     expect(DB::table('subclass_codes')->count())->toBe(0);
 });
+
+it('rolls every migration back and forward again', function (): void {
+    $tables = ['otps', 'otp_secrets', 'otp_recovery_codes'];
+
+    foreach ($tables as $table) {
+        expect(Schema::hasTable($table))->toBeTrue($table);
+    }
+
+    $this->artisan('migrate:rollback', ['--path' => dirname(__DIR__, 2) . '/database/migrations', '--realpath' => true])->assertSuccessful();
+
+    foreach ($tables as $table) {
+        expect(Schema::hasTable($table))->toBeFalse($table);
+    }
+
+    $this->artisan('migrate', ['--path' => dirname(__DIR__, 2) . '/database/migrations', '--realpath' => true])->assertSuccessful();
+
+    foreach ($tables as $table) {
+        expect(Schema::hasTable($table))->toBeTrue($table);
+    }
+});

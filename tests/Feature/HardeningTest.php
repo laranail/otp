@@ -136,13 +136,14 @@ it('reserves an attempt before comparing the code, so parallel guesses cannot ex
     DB::enableQueryLog();
     DB::flushQueryLog();
     Otp::validate('ama@example.com', wrongCodeFor($otp->token));
-    $queries = collect(DB::getQueryLog())->pluck('query')->map(fn (string $sql): string => strtolower($sql));
+    // Identifier quoting differs by grammar (double quotes, backticks), so compare without it.
+    $queries = collect(DB::getQueryLog())->pluck('query')->map(fn (string $sql): string => str_replace(['"', '`'], '', strtolower($sql)));
     DB::disableQueryLog();
 
     // Each request must win a bounded increment before it may compare a code. Comparing first
     // lets any number of concurrent guesses run while the counter still reads zero.
     expect($queries->first())->toStartWith('update')
-        ->and($queries->first())->toContain('"attempts" < ?');
+        ->and($queries->first())->toContain('attempts < ?');
 });
 
 it('refuses to compare a code once the attempt budget is reserved, even the right one (F-002)', function (): void {
