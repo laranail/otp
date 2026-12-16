@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Doctor: `laranail::otp.doctor` runs eight checks (application key, tables, mode, cache driver, channels,
+  unscheduled pruning, weak settings, limits) without touching the network, reports the number of checks it
+  made, and exits non-zero for a failure or, with `--strict`, any warning.
 - UI: six headless Blade components (`input`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`), neutral
   `otp.css`, and a dependency-free `otp.js` with a DOM-free controller, segmented, single, masked and grouped
   inputs, paste and autofill, WebOTP, auto-submit, a seeded resend countdown and recovery-code copy and download.

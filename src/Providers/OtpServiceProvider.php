@@ -31,6 +31,7 @@ use Simtabi\Laranail\Otp\Delivery\ArrayChannel;
 use Simtabi\Laranail\Otp\Secrets\SecretManager;
 use Illuminate\Contracts\Foundation\Application;
 use Simtabi\Laranail\Otp\Apps\AuthenticatorApps;
+use Simtabi\Laranail\Otp\Commands\DoctorCommand;
 use Simtabi\Laranail\Otp\Events\SecretConfirmed;
 use Simtabi\Laranail\Otp\Recovery\RecoveryCodes;
 use Simtabi\Laranail\Otp\Events\RecoveryCodeUsed;
@@ -73,6 +74,7 @@ class OtpServiceProvider extends PackageServiceProvider
             ->hasViews()
             ->publishDirectory(source: 'resources/assets', destination: public_path('vendor/laranail/otp'), suffix: 'assets')
             ->hasCommand(PruneCommand::class)
+            ->hasCommand(DoctorCommand::class)
             ->registerRouteMiddleware('laranail-otp-expose', ExposeCode::class)
             ->registerRouteMiddleware('laranail-otp-mode', RequireMode::class)
             ->hasMigrations('create_otps_table', 'update_otps_table_add_attempts');

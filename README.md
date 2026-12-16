@@ -58,6 +58,7 @@ The full walkthrough is in [Getting started](docs/getting-started.md); everythin
 ### Reference
 
 - [`Otp` manager](docs/tools/otp-manager.md) — fluent builders, subjects, `Otp::fake()`
+- [Doctor command](docs/tools/doctor.md) — eight setup checks, `--strict` for deploys
 - [Blade components](docs/tools/blade-components.md) — `input`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`
 - [JavaScript module](docs/tools/javascript.md) — controller, mounting, WebOTP, events
 - [Rules and form requests](docs/tools/rules-and-requests.md) — `OtpFormat`, `ValidOtp`, `VerifyOtpRequest`, `SendOtpRequest`
