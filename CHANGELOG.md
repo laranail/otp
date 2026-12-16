@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Codes\CodeStore` takes an optional `model` class name, so a host package can keep its codes in a subclass with its
+  own table. The default is unchanged.
 - Table and connection: `laranail.otp.table` (`OTP_TABLE`) and `laranail.otp.connection` (`OTP_CONNECTION`) name where
   delivered codes and magic links are kept, so an application with a populated table of its own can keep it. The
   migrations create the configured table only when it is missing.

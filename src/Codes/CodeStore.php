@@ -20,8 +20,9 @@ class CodeStore
 {
     /**
      * @param Closure(): Settings $settings
+     * @param class-string<Otp> $model the model the codes are kept in; a subclass lets a host keep them in a table of its own
      */
-    public function __construct(private readonly Closure $settings) {}
+    public function __construct(private readonly Closure $settings, private readonly string $model = Otp::class) {}
 
     /**
      * Issue a new code for the identifier, cancelling any code it already holds.
@@ -34,9 +35,9 @@ class CodeStore
         $settings = ($this->settings)();
         $token = $this->createRandomToken(settings: $settings);
 
-        Otp::query()->where(column: 'identifier', operator: '=', value: $identifier)->delete();
+        $this->model::query()->where(column: 'identifier', operator: '=', value: $identifier)->delete();
 
-        $otp = Otp::create(attributes: [
+        $otp = $this->model::create(attributes: [
             'identifier' => $identifier,
             'token'      => $this->hash(settings: $settings, identifier: $identifier, token: $token),
             'expires_at' => Carbon::now()->addMinutes(value: $settings->validity),
@@ -60,7 +61,7 @@ class CodeStore
     {
         $settings = ($this->settings)();
 
-        $reserved = Otp::query()
+        $reserved = $this->model::query()
             ->active()
             ->where(column: 'identifier', operator: '=', value: $identifier)
             ->where(column: 'attempts', operator: '<', value: $settings->maxAttempts)
@@ -73,7 +74,7 @@ class CodeStore
             return false;
         }
 
-        $consumed = Otp::query()
+        $consumed = $this->model::query()
             ->active()
             ->where(column: 'identifier', operator: '=', value: $identifier)
             ->where(column: 'token', operator: '=', value: $this->hash(settings: $settings, identifier: $identifier, token: $this->normalise(settings: $settings, token: $token)))
@@ -94,7 +95,7 @@ class CodeStore
      */
     public function forget(string $identifier): void
     {
-        Otp::query()->where(column: 'identifier', operator: '=', value: $identifier)->delete();
+        $this->model::query()->where(column: 'identifier', operator: '=', value: $identifier)->delete();
     }
 
     /**
@@ -131,7 +132,7 @@ class CodeStore
 
     private function deleteExhausted(string $identifier, Settings $settings): void
     {
-        Otp::query()
+        $this->model::query()
             ->where(column: 'identifier', operator: '=', value: $identifier)
             ->where(column: 'attempts', operator: '>=', value: $settings->maxAttempts)
             ->delete();
@@ -163,7 +164,7 @@ class CodeStore
      */
     private function decoy(string $identifier, Settings $settings, #[SensitiveParameter] string $token): void
     {
-        Otp::query()
+        $this->model::query()
             ->active()
             ->where(column: 'identifier', operator: '=', value: $identifier)
             ->where(column: 'token', operator: '=', value: $this->hash(settings: $settings, identifier: $identifier, token: $this->normalise(settings: $settings, token: $token)))

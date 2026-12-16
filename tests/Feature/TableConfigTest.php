@@ -74,3 +74,40 @@ it('reads the connection from the configuration', function (): void {
 
     expect($name)->toBe('elsewhere');
 });
+
+it('lets a store run over a model of the callers choosing', function (): void {
+    Schema::create('subclass_codes', function (Blueprint $table): void {
+        $table->id();
+        $table->string('identifier')->index();
+        $table->string('token');
+        $table->unsignedSmallInteger('attempts')->default(0);
+        $table->timestamp('expires_at')->index();
+        $table->timestamps();
+    });
+
+    $model = new class extends Otp
+    {
+        public function getTable(): string
+        {
+            return 'subclass_codes';
+        }
+    };
+
+    $store = new Simtabi\Laranail\Otp\Codes\CodeStore(
+        settings: static fn (): Simtabi\Laranail\Otp\Codes\Settings => new Simtabi\Laranail\Otp\Codes\Settings(length: 6, validity: 10, characters: '0123456789', maxAttempts: 5, key: 'k'),
+        model: $model::class,
+    );
+
+    $issued = $store->generate('ama@example.com');
+
+    expect($issued)->toBeInstanceOf($model::class)
+        ->and(DB::table('subclass_codes')->count())->toBe(1)
+        ->and(DB::table('otps')->count())->toBe(0)
+        ->and($store->validate('ama@example.com', 'nope00'))->toBeFalse()
+        ->and($store->validate('ama@example.com', $issued->token))->toBeTrue()
+        ->and(DB::table('subclass_codes')->count())->toBe(0);
+
+    $store->generate('ama@example.com');
+    $store->forget('ama@example.com');
+    expect(DB::table('subclass_codes')->count())->toBe(0);
+});

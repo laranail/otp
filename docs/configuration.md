@@ -24,6 +24,8 @@ service is first resolved. Characters must not be empty.
 
 Name a table that already holds one-time codes, with the columns `identifier`, `token`, `attempts`, `expires_at` and timestamps, to keep it instead of migrating rows. The migrations create the configured table only when it does not exist.
 
+A package built on this one can go further and construct `Codes\CodeStore` with its own `Otp` subclass as the `model` argument, which keeps its codes in its own table without touching `laranail.otp.table`.
+
 ## Publish the config file
 
 ```bash
