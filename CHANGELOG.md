@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- UI: six headless Blade components (`input`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`), neutral
+  `otp.css`, and a dependency-free `otp.js` with a DOM-free controller, segmented, single, masked and grouped
+  inputs, paste and autofill, WebOTP, auto-submit, a seeded resend countdown and recovery-code copy and download.
+  Published with `php artisan vendor:publish --tag=laranail::otp-assets`.
 - Rules and requests: `Rules\OtpFormat` (also `otp_format`) checks shape only, `Rules\ValidOtp` checks and
   consumes a delivered, authenticator or recovery code, and abstract `VerifyOtpRequest` and `SendOtpRequest`
   return `toData()` objects. Every failure gives one translated message. `CodeStore::isWellFormed()` is the

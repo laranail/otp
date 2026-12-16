@@ -1,0 +1,12 @@
+{
+  "name": "@laranail/otp-assets",
+  "private": true,
+  "type": "module",
+  "description": "Test harness for the browser module shipped in resources/assets/js/otp.js. Nothing here is published.",
+  "scripts": {
+    "test": "node --test tests/Js/"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

@@ -58,6 +58,8 @@ The full walkthrough is in [Getting started](docs/getting-started.md); everythin
 ### Reference
 
 - [`Otp` manager](docs/tools/otp-manager.md) — fluent builders, subjects, `Otp::fake()`
+- [Blade components](docs/tools/blade-components.md) — `input`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`
+- [JavaScript module](docs/tools/javascript.md) — controller, mounting, WebOTP, events
 - [Rules and form requests](docs/tools/rules-and-requests.md) — `OtpFormat`, `ValidOtp`, `VerifyOtpRequest`, `SendOtpRequest`
 - [`OtpService`](docs/tools/otp-service.md) — `generate`, `validate`, `getOtpValidationRules`
 - [`Otp` model](docs/tools/otp-model.md) — columns, scope, pruning

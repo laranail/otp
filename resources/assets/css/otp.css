@@ -1,0 +1,63 @@
+/*
+ * laranail/otp: neutral defaults. Optional. Everything is a custom property, so a host
+ * restyles by setting them, or skips this file and styles the data-otp-* hooks itself.
+ */
+[data-otp-input] {
+  --otp-gap: 0.5rem;
+  --otp-cell-size: 3rem;
+  --otp-radius: 0.5rem;
+  --otp-border: 1px solid currentColor;
+  --otp-focus: 2px solid Highlight;
+  --otp-error: #b00020;
+}
+
+[data-otp-cells] {
+  display: flex;
+  gap: var(--otp-gap);
+  /* A code reads left to right in every writing direction. */
+  direction: ltr;
+}
+
+.otp-cell {
+  box-sizing: border-box;
+  inline-size: var(--otp-cell-size);
+  block-size: var(--otp-cell-size);
+  padding: 0;
+  text-align: center;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  border: var(--otp-border);
+  border-radius: var(--otp-radius);
+}
+
+.otp-cell:focus-visible,
+[data-otp-field]:focus-visible {
+  outline: var(--otp-focus);
+  outline-offset: 2px;
+}
+
+[data-otp-variant='single'] [data-otp-field],
+[data-otp-variant='masked'] [data-otp-field],
+[data-otp-variant='grouped'] [data-otp-field] {
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  direction: ltr;
+}
+
+/* Error is shown by the message and the border, never by colour alone. */
+.otp-cell[aria-invalid='true'],
+[data-otp-field][aria-invalid='true'] {
+  border-color: var(--otp-error);
+  border-width: 2px;
+}
+
+.otp-error {
+  color: var(--otp-error);
+  min-block-size: 1.25em;
+  margin: 0.25rem 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .otp-cell { transition: border-color 120ms ease; }
+}

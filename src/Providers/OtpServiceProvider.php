@@ -70,6 +70,8 @@ class OtpServiceProvider extends PackageServiceProvider
             ->name(name: 'laranail/otp')
             ->hasConfigFile(configFileName: 'otp')
             ->hasTranslations()
+            ->hasViews()
+            ->publishDirectory(source: 'resources/assets', destination: public_path('vendor/laranail/otp'), suffix: 'assets')
             ->hasCommand(PruneCommand::class)
             ->registerRouteMiddleware('laranail-otp-expose', ExposeCode::class)
             ->registerRouteMiddleware('laranail-otp-mode', RequireMode::class)
