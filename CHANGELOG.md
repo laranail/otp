@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A `JavaScript` workflow runs the browser module's tests (`npm test`) on pull requests, and `tests/Architecture/WorkflowsTest.php`
+  guards the workflows: pull requests only, a timeout on every job they run themselves, and an `npm test` step.
 - The repository is public: `SECURITY.md` names GitHub private vulnerability reporting first, and `composer.json`
   carries the homepage and documentation URLs.
 - `Codes\CodeStore` takes an optional `model` class name, so a host package can keep its codes in a subclass with its
