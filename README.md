@@ -4,7 +4,7 @@
 
 Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.2 line.
 
-The repository is currently private and not listed on Packagist, so it carries no registry badge; its docs live in [`docs/`](docs/). The licence is MIT.
+The package is not listed on Packagist yet, so it carries no registry badge, and it installs from this repository; its docs live in [`docs/`](docs/). The licence is MIT.
 
 ## Install
 

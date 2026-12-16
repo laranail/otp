@@ -17,9 +17,11 @@
             "email": "opensource@simtabi.com"
         }
     ],
+    "homepage": "https://opensource.simtabi.com/products/laranail/otp",
     "support": {
         "issues": "https://github.com/laranail/otp/issues",
-        "source": "https://github.com/laranail/otp"
+        "source": "https://github.com/laranail/otp",
+        "docs": "https://opensource.simtabi.com/documentation/laranail/otp/"
     },
     "repositories": [
         {
