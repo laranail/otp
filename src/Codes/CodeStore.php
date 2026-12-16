@@ -112,6 +112,23 @@ class CodeStore
         ];
     }
 
+    /**
+     * Read a typed code the way the alphabet is meant to be read: without the separators people add,
+     * in upper case where the alphabet has no lower case, and with Crockford's look-alikes resolved.
+     */
+    /**
+     * Whether the token has the right length and characters once read the way `validate()` reads it.
+     * Shape only: it says nothing about whether such a code exists.
+     */
+    public function isWellFormed(#[SensitiveParameter] string $token): bool
+    {
+        $settings = ($this->settings)();
+        $normalised = $this->normalise(settings: $settings, token: $token);
+
+        return mb_strlen($normalised) === $settings->length
+            && preg_match('/^[' . preg_quote($settings->characters, '/') . ']+$/u', $normalised) === 1;
+    }
+
     private function deleteExhausted(string $identifier, Settings $settings): void
     {
         Otp::query()
@@ -120,10 +137,6 @@ class CodeStore
             ->delete();
     }
 
-    /**
-     * Read a typed code the way the alphabet is meant to be read: without the separators people add,
-     * in upper case where the alphabet has no lower case, and with Crockford's look-alikes resolved.
-     */
     private function normalise(Settings $settings, #[SensitiveParameter] string $token): string
     {
         $strip = (str_contains($settings->characters, '-') ? '' : '\-')

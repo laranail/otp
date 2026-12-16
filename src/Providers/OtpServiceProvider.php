@@ -12,6 +12,7 @@ use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Demo\Mode\DemoMode;
 use Simtabi\Laranail\Otp\Cleanup\Cleaner;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
+use Simtabi\Laranail\Otp\Rules\OtpFormat;
 use Illuminate\Notifications\Notification;
 use Simtabi\Laranail\Otp\Delivery\Message;
 use Simtabi\Laranail\Otp\Links\MagicLinks;
@@ -43,6 +44,7 @@ use Simtabi\Laranail\Otp\Contracts\Otp as OtpContract;
 use Simtabi\Laranail\Otp\Delivery\NotificationChannel;
 use Simtabi\Laranail\Otp\Events\RecoveryCodesRegenerated;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
 use Simtabi\Laranail\Otp\Contracts\ChannelRegistry as ChannelRegistryContract;
@@ -67,6 +69,7 @@ class OtpServiceProvider extends PackageServiceProvider
         $package
             ->name(name: 'laranail/otp')
             ->hasConfigFile(configFileName: 'otp')
+            ->hasTranslations()
             ->hasCommand(PruneCommand::class)
             ->registerRouteMiddleware('laranail-otp-expose', ExposeCode::class)
             ->registerRouteMiddleware('laranail-otp-mode', RequireMode::class)
@@ -86,6 +89,12 @@ class OtpServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        $this->app->make(ValidationFactory::class)->extend(
+            'otp_format',
+            fn (string $attribute, mixed $value): bool => is_string($value) && $this->app->make(self::BINDING)->isWellFormed($value),
+            __('laranail/otp::validation.invalid'),
+        );
+
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             if (filter_var(config('laranail.otp.cleanup.schedule', false), FILTER_VALIDATE_BOOLEAN)) {
                 $schedule->command('laranail::otp.prune')->daily();
@@ -99,6 +108,8 @@ class OtpServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
+        $this->app->bind(abstract: OtpFormat::class, concrete: static fn (Application $app): OtpFormat => new OtpFormat($app->make(self::BINDING)));
+
         $this->app->bind(abstract: Cleaner::class, concrete: static fn (Application $app): Cleaner => new Cleaner($app->make(Repository::class)));
 
         $this->app->singleton(abstract: SecurityAlerts::class, concrete: static fn (Application $app): SecurityAlerts => new SecurityAlerts($app->make(Repository::class), $app->make(ModeResolver::class)));

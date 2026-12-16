@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Rules and requests: `Rules\OtpFormat` (also `otp_format`) checks shape only, `Rules\ValidOtp` checks and
+  consumes a delivered, authenticator or recovery code, and abstract `VerifyOtpRequest` and `SendOtpRequest`
+  return `toData()` objects. Every failure gives one translated message. `CodeStore::isWellFormed()` is the
+  shared shape check.
 - Authenticator apps: `Apps\AuthenticatorApps` registers the apps a secret can be enrolled for, with ten built in
   (Google and Microsoft Authenticator are strict SHA-1, 6 digits, 30 seconds). `Otp::totp()->forApp()` refuses
   settings an app would not honour, and an application can add its own with `register()`.
