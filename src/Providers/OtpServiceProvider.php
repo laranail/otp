@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Otp\Providers;
 
-use InvalidArgumentException;
+use Simtabi\Laranail\Otp\Codes\CodeStore;
+use Illuminate\Contracts\Config\Repository;
 use Simtabi\Laranail\Package\Tools\Package;
-use Simtabi\Laranail\Otp\Services\OtpService;
+use Illuminate\Contracts\Foundation\Application;
+use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 
 class OtpServiceProvider extends PackageServiceProvider
@@ -35,40 +37,11 @@ class OtpServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
-        $this->app->singleton(abstract: self::BINDING, concrete: function (): OtpService {
-            return new OtpService(
-                length: $this->positiveInteger(key: 'laranail.otp.length'),
-                validity: $this->positiveInteger(key: 'laranail.otp.validity'),
-                characters: config()->string(key: 'laranail.otp.characters'),
-                maxAttempts: $this->positiveInteger(key: 'laranail.otp.max_attempts'),
-                key: config()->string(key: 'app.key'),
-            );
-        });
+        $this->app->singleton(abstract: self::BINDING, concrete: static fn (Application $app): CodeStore => new ConfiguredCodeStore(config: $app->make(Repository::class)));
 
         // The bare `otp` key is a flat container name any sibling package or the host
         // application could also claim. Kept as an alias so existing app('otp') callers
         // still resolve the same instance.
         $this->app->alias(abstract: self::BINDING, alias: self::DEPRECATED_BINDING);
-    }
-
-    /**
-     * Read a setting that must be a whole number of at least 1.
-     *
-     * Values set in .env arrive as strings ("8"), and an application that published the config
-     * before it cast them still passes strings, so both forms are accepted.
-     */
-    private function positiveInteger(string $key): int
-    {
-        $value = filter_var(
-            value: config(key: $key),
-            filter: FILTER_VALIDATE_INT,
-            options: ['options' => ['min_range' => 1]],
-        );
-
-        if ($value === false) {
-            throw new InvalidArgumentException(message: "Configuration value [{$key}] must be a positive integer.");
-        }
-
-        return $value;
     }
 }

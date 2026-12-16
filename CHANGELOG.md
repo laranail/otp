@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Codes\CodeStore`, the code store behind the `Otp` facade. It reads `laranail.otp.*` on every
+  call, so a changed setting applies to the next code, and it adds `forget($identifier)`.
+- `validate()` ignores spaces and hyphens typed between groups (`123 456`), unless the configured
+  alphabet contains them. Stored hashes are unchanged.
+
 ### Changed
+
+- `Services\OtpService` is deprecated in favour of `CodeStore`. It keeps its five-argument
+  constructor and every method, and now extends `CodeStore`. Removal not before 1.0.
 
 - The licence is now MIT (it was proprietary), with package metadata (description, keywords,
   authors, support links) in `composer.json`, and the branch alias moves to `0.2.x-dev`.

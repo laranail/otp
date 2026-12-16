@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Simtabi\Laranail\Otp\Codes;
+
+use Closure;
+use RuntimeException;
+use SensitiveParameter;
+use Illuminate\Support\Carbon;
+use Simtabi\Laranail\Otp\Models\Otp;
+
+/**
+ * Stored one-time codes: issued as a keyed hash, consumed by one conditional delete, limited by
+ * attempts. Logic moved verbatim from `OtpService`, which now extends this class.
+ *
+ * Settings come from a closure called once per operation, so the store never captures them.
+ */
+class CodeStore
+{
+    /**
+     * @param Closure(): Settings $settings
+     */
+    public function __construct(private readonly Closure $settings) {}
+
+    /**
+     * Issue a new code for the identifier, cancelling any code it already holds.
+     *
+     * The database keeps only a keyed hash. The returned model carries the plain code in
+     * `token` so it can be sent to the user; a model read back from the database does not.
+     */
+    public function generate(string $identifier): Otp
+    {
+        $settings = ($this->settings)();
+        $token = $this->createRandomToken(settings: $settings);
+
+        Otp::query()->where(column: 'identifier', operator: '=', value: $identifier)->delete();
+
+        $otp = Otp::create(attributes: [
+            'identifier' => $identifier,
+            'token'      => $this->hash(settings: $settings, identifier: $identifier, token: $token),
+            'expires_at' => Carbon::now()->addMinutes(value: $settings->validity),
+        ]);
+
+        $otp->setRawAttributes(attributes: ['token' => $token] + $otp->getAttributes(), sync: true);
+
+        return $otp;
+    }
+
+    /**
+     * Consume the code if it is right, active and under the attempt limit.
+     *
+     * Every call first reserves an attempt with a bounded increment, so concurrent guesses
+     * cannot compare more codes than the limit allows. The right code is then consumed by one
+     * conditional delete, so two requests with the same code cannot both succeed. A code whose
+     * attempts reach the limit is deleted. Spaces and hyphens a user typed between groups
+     * ("123 456") are not part of the code unless the alphabet itself contains them.
+     */
+    public function validate(string $identifier, #[SensitiveParameter] string $token): bool
+    {
+        $settings = ($this->settings)();
+
+        $reserved = Otp::query()
+            ->active()
+            ->where(column: 'identifier', operator: '=', value: $identifier)
+            ->where(column: 'attempts', operator: '<', value: $settings->maxAttempts)
+            ->increment(column: 'attempts');
+
+        if ($reserved === 0) {
+            $this->deleteExhausted(identifier: $identifier, settings: $settings);
+
+            return false;
+        }
+
+        $consumed = Otp::query()
+            ->active()
+            ->where(column: 'identifier', operator: '=', value: $identifier)
+            ->where(column: 'token', operator: '=', value: $this->hash(settings: $settings, identifier: $identifier, token: $this->withoutSeparators(settings: $settings, token: $token)))
+            ->where(column: 'attempts', operator: '<=', value: $settings->maxAttempts)
+            ->delete();
+
+        if ($consumed > 0) {
+            return true;
+        }
+
+        $this->deleteExhausted(identifier: $identifier, settings: $settings);
+
+        return false;
+    }
+
+    /**
+     * Cancel the code held for the identifier, for example when the flow it belonged to ends.
+     */
+    public function forget(string $identifier): void
+    {
+        Otp::query()->where(column: 'identifier', operator: '=', value: $identifier)->delete();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getOtpValidationRules(): array
+    {
+        $length = ($this->settings)()->length;
+
+        return [
+            'required',
+            'string',
+            'min:' . $length,
+            'max:' . $length,
+        ];
+    }
+
+    private function deleteExhausted(string $identifier, Settings $settings): void
+    {
+        Otp::query()
+            ->where(column: 'identifier', operator: '=', value: $identifier)
+            ->where(column: 'attempts', operator: '>=', value: $settings->maxAttempts)
+            ->delete();
+    }
+
+    private function withoutSeparators(Settings $settings, #[SensitiveParameter] string $token): string
+    {
+        $strip = (str_contains($settings->characters, '-') ? '' : '\-')
+            . (preg_match('/\s/u', $settings->characters) === 1 ? '' : '\s');
+
+        if ($strip === '') {
+            return $token;
+        }
+
+        return preg_replace('/[' . $strip . ']+/u', '', $token) ?? $token;
+    }
+
+    private function hash(Settings $settings, string $identifier, #[SensitiveParameter] string $token): string
+    {
+        if ($settings->key === '') {
+            throw new RuntimeException(message: 'The application key [app.key] is not set; one-time codes cannot be stored safely.');
+        }
+
+        return hash_hmac(algo: 'sha256', data: $identifier . "\0" . $token, key: $settings->key);
+    }
+
+    private function createRandomToken(Settings $settings): string
+    {
+        $characters = mb_str_split(string: $settings->characters);
+        $last = count(value: $characters) - 1;
+        $token = '';
+
+        for ($i = 0; $i < $settings->length; $i++) {
+            $token .= $characters[random_int(min: 0, max: $last)];
+        }
+
+        return $token;
+    }
+}
