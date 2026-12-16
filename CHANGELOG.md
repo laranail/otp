@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The licence is now MIT (it was proprietary), with package metadata (description, keywords,
+  authors, support links) in `composer.json`, and the branch alias moves to `0.2.x-dev`.
+
 ## [0.1.1] - 2026-12-07
 
 ### Added

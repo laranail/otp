@@ -13,7 +13,7 @@ refuses to issue codes without one.
 
 ## Install
 
-The package is private and resolves from GitHub, not Packagist. Add the repositories to the
+The package resolves from GitHub, not Packagist. Add the repositories to the
 application's `composer.json`, then require it:
 
 ```json

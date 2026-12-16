@@ -4,8 +4,8 @@
 
 Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.1.x line.
 
-This package is private and proprietary, so it carries no registry or licence badge and its docs
-are not on the hosted docs site; they live in [`docs/`](docs/).
+The repository is currently private and not listed on Packagist, so it carries no registry badge; its
+docs live in [`docs/`](docs/). The licence is MIT.
 
 ## Install
 
@@ -71,4 +71,4 @@ vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-This is a private proprietary package.
+MIT. See [LICENSE](LICENSE).

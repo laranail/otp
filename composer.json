@@ -1,7 +1,26 @@
 {
     "name": "laranail/otp",
     "type": "library",
-    "license": "proprietary",
+    "description": "One-time passwords for Laravel: stored, delivered and time-based codes with attempt limits.",
+    "keywords": [
+        "laravel",
+        "otp",
+        "one-time-password",
+        "totp",
+        "hotp",
+        "two-factor"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Simtabi",
+            "email": "opensource@simtabi.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/laranail/otp/issues",
+        "source": "https://github.com/laranail/otp"
+    },
     "repositories": [
         {
             "type": "vcs",
@@ -52,7 +71,7 @@
             }
         },
         "branch-alias": {
-            "dev-main": "0.1.x-dev"
+            "dev-main": "0.2.x-dev"
         }
     },
     "config": {
