@@ -87,6 +87,40 @@ the token under a keyed-hash identifier; the token and subject are never stored 
 route is yours, and the lifetime is an argument. A mail scanner that prefetches links will use one up, so where that
 matters send the link to a page that asks for a click and consume on its POST.
 
+## Authenticator apps
+
+`Otp::apps()` is the registry of apps a secret can be enrolled for. Built in: Google Authenticator and Microsoft
+Authenticator (they ignore the algorithm, digits and period in a setup code and always use SHA-1, 6 digits, 30
+seconds, so anything else is refused), and 1Password, Bitwarden, Aegis, 2FAS, FreeOTP, Proton Authenticator,
+Apple Passwords and a `generic` RFC 6238 profile. The entries record what each app was known to honour in
+December 2026; an app can change, so override one with `register()`.
+
+```php
+Otp::apps()->register(new AuthenticatorApp('acme-auth', 'Acme Auth', [Algorithm::Sha1, Algorithm::Sha256], [6, 8], [30]));
+Otp::totp()->forApp('acme-auth')->digits(8)->enroll($user);            // refused if the app would not honour it
+Otp::totp()->uri($secret, $user->email, 'Acme');                       // the otpauth:// setup URI
+```
+
+## Events and security alerts
+
+Events carry owner and counts and never a code or secret: `CodeSent`, `CodeDeliveryFailed`, `CodeVerified`,
+`CodeVerificationFailed`, `CodeRateLimited`, `RecoveryCodeUsed`, `RecoveryCodesRegenerated`, `SecretEnrolled`,
+`SecretConfirmed`, `SecretRemoved`. With `laranail.otp.alerts.enabled` (`OTP_ALERTS`, default off) a notifiable
+owner is emailed when a recovery code is used, the set is replaced, or an authenticator is added or removed.
+Alerts are silent in dev and demo mode, and a missing or non-notifiable owner is skipped.
+
+## Cleanup
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.cleanup.grace_minutes` | `OTP_CLEANUP_GRACE_MINUTES` | `60` | codes and links expired this long are removed |
+| `laranail.otp.cleanup.recovery_days` | `OTP_CLEANUP_RECOVERY_DAYS` | `30` | spent recovery codes are kept this long |
+| `laranail.otp.cleanup.unconfirmed_hours` | `OTP_CLEANUP_UNCONFIRMED_HOURS` | `24` | an unconfirmed enrolment is removed after this |
+| `laranail.otp.cleanup.schedule` | `OTP_CLEANUP_SCHEDULE` | `false` | `true` runs the command daily |
+
+`php artisan laranail::otp.prune` removes them and `--preview` only counts. Live codes, unused recovery codes and
+confirmed authenticators are never touched.
+
 ## Recovery codes
 
 | Key | Env | Default | Meaning |

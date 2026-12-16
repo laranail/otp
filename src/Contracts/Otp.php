@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\Otp\Builders\CodeBuilder;
 use Simtabi\Laranail\Otp\Builders\LinkBuilder;
 use Simtabi\Laranail\Otp\Builders\TotpBuilder;
+use Simtabi\Laranail\Otp\Apps\AuthenticatorApps;
 use Simtabi\Laranail\Otp\Builders\VerifyBuilder;
 use Simtabi\Laranail\Otp\Models\Otp as OtpModel;
 use Simtabi\Laranail\Otp\Builders\RecoveryBuilder;
@@ -30,6 +31,11 @@ interface Otp
     public function recovery(): RecoveryBuilder;
 
     public function totp(): TotpBuilder;
+
+    /**
+     * The authenticator apps secrets can be enrolled for; register your own here.
+     */
+    public function apps(): AuthenticatorApps;
 
     /**
      * The 0.1.x call, kept so the facade and code type-hinting the old class keep working.

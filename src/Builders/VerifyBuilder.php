@@ -7,6 +7,9 @@ namespace Simtabi\Laranail\Otp\Builders;
 use SensitiveParameter;
 use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
+use Illuminate\Contracts\Events\Dispatcher;
+use Simtabi\Laranail\Otp\Events\CodeVerified;
+use Simtabi\Laranail\Otp\Events\CodeVerificationFailed;
 
 /**
  * Checks a delivered code, with the verify lockout applied around it.
@@ -16,6 +19,7 @@ final readonly class VerifyBuilder
     public function __construct(
         private CodeStore $store,
         private Limits $limits,
+        private Dispatcher $events,
         private string $subject,
         private string $purpose,
         #[SensitiveParameter]
@@ -24,7 +28,7 @@ final readonly class VerifyBuilder
 
     public function code(#[SensitiveParameter] string $code): self
     {
-        return new self($this->store, $this->limits, $this->subject, $this->purpose, $code);
+        return new self($this->store, $this->limits, $this->events, $this->subject, $this->purpose, $code);
     }
 
     /**
@@ -40,11 +44,13 @@ final readonly class VerifyBuilder
 
         if ($this->store->validate($lock, $this->code)) {
             $this->limits->verified($lock);
+            $this->events->dispatch(new CodeVerified($this->purpose, $this->subject));
 
             return true;
         }
 
         $this->limits->failedVerify($lock);
+        $this->events->dispatch(new CodeVerificationFailed($this->purpose, $this->subject));
 
         return false;
     }

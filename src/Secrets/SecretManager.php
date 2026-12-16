@@ -9,11 +9,15 @@ use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Simtabi\Laranail\Otp\Algorithms\Hotp;
 use Simtabi\Laranail\Otp\Algorithms\Totp;
+use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Otp\Algorithms\Secret;
 use Simtabi\Laranail\Otp\Eloquent\OtpSecret;
 use Simtabi\Laranail\Otp\Eloquent\SecretType;
 use Simtabi\Laranail\Otp\Algorithms\Algorithm;
+use Simtabi\Laranail\Otp\Events\SecretRemoved;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
+use Simtabi\Laranail\Otp\Events\SecretEnrolled;
+use Simtabi\Laranail\Otp\Events\SecretConfirmed;
 use Simtabi\Laranail\Otp\Verification\TotpVerifier;
 use Illuminate\Contracts\Encryption\DecryptException;
 
@@ -25,7 +29,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
  */
 final readonly class SecretManager
 {
-    public function __construct(private ReplayGuard $guard) {}
+    public function __construct(private ReplayGuard $guard, private ?Dispatcher $events = null) {}
 
     public function enroll(Model $owner, ?string $label = null, Algorithm $algorithm = Algorithm::Sha1, int $digits = 6, int $period = 30): OtpSecret
     {
@@ -52,6 +56,7 @@ final readonly class SecretManager
         }
 
         $secret->forceFill(['confirmed_at' => Carbon::now()])->save();
+        $this->announce(new SecretConfirmed($secret->owner_type, (string) $secret->owner_id, (int) $secret->getKey(), $secret->type->value));
 
         return true;
     }
@@ -116,11 +121,17 @@ final readonly class SecretManager
     public function remove(OtpSecret $secret): void
     {
         $secret->delete();
+        $this->announce(new SecretRemoved($secret->owner_type, (string) $secret->owner_id, (int) $secret->getKey(), $secret->type->value));
+    }
+
+    private function announce(object $event): void
+    {
+        $this->events?->dispatch($event);
     }
 
     private function store(Model $owner, SecretType $type, ?string $label, Algorithm $algorithm, int $digits, int $period): OtpSecret
     {
-        return OtpSecret::create([
+        $secret = OtpSecret::create([
             'owner_type' => $owner->getMorphClass(),
             'owner_id'   => (string) $owner->getKey(),
             'label'      => $label,
@@ -131,5 +142,9 @@ final readonly class SecretManager
             'period'     => $period,
             'counter'    => 0,
         ]);
+
+        $this->announce(new SecretEnrolled($secret->owner_type, (string) $secret->owner_id, (int) $secret->getKey(), $type->value));
+
+        return $secret;
     }
 }

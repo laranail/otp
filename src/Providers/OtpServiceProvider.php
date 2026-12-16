@@ -10,21 +10,29 @@ use Illuminate\Routing\UrlGenerator;
 use Simtabi\Laranail\Otp\Support\Otp;
 use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Demo\Mode\DemoMode;
+use Simtabi\Laranail\Otp\Cleanup\Cleaner;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
 use Illuminate\Notifications\Notification;
 use Simtabi\Laranail\Otp\Delivery\Message;
 use Simtabi\Laranail\Otp\Links\MagicLinks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Package\Tools\Package;
 use Simtabi\Laranail\Otp\Delivery\Deliverer;
 use Simtabi\Laranail\Otp\Modes\ModeResolver;
 use Simtabi\Laranail\Otp\Delivery\LogChannel;
+use Simtabi\Laranail\Otp\Events\SecretRemoved;
+use Simtabi\Laranail\Otp\Alerts\SecurityAlerts;
+use Simtabi\Laranail\Otp\Commands\PruneCommand;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 use Simtabi\Laranail\Otp\Delivery\ArrayChannel;
 use Simtabi\Laranail\Otp\Secrets\SecretManager;
 use Illuminate\Contracts\Foundation\Application;
+use Simtabi\Laranail\Otp\Apps\AuthenticatorApps;
+use Simtabi\Laranail\Otp\Events\SecretConfirmed;
 use Simtabi\Laranail\Otp\Recovery\RecoveryCodes;
+use Simtabi\Laranail\Otp\Events\RecoveryCodeUsed;
 use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 use Simtabi\Laranail\Otp\Delivery\ChannelRegistry;
 use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
@@ -33,6 +41,7 @@ use Simtabi\Laranail\Otp\Http\Middleware\ExposeCode;
 use Simtabi\Laranail\Otp\Http\Middleware\RequireMode;
 use Simtabi\Laranail\Otp\Contracts\Otp as OtpContract;
 use Simtabi\Laranail\Otp\Delivery\NotificationChannel;
+use Simtabi\Laranail\Otp\Events\RecoveryCodesRegenerated;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
@@ -58,6 +67,7 @@ class OtpServiceProvider extends PackageServiceProvider
         $package
             ->name(name: 'laranail/otp')
             ->hasConfigFile(configFileName: 'otp')
+            ->hasCommand(PruneCommand::class)
             ->registerRouteMiddleware('laranail-otp-expose', ExposeCode::class)
             ->registerRouteMiddleware('laranail-otp-mode', RequireMode::class)
             ->hasMigrations('create_otps_table', 'update_otps_table_add_attempts');
@@ -74,8 +84,25 @@ class OtpServiceProvider extends PackageServiceProvider
         $package->runsMigrations();
     }
 
+    public function packageBooted(): void
+    {
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            if (filter_var(config('laranail.otp.cleanup.schedule', false), FILTER_VALIDATE_BOOLEAN)) {
+                $schedule->command('laranail::otp.prune')->daily();
+            }
+        });
+
+        foreach ([RecoveryCodeUsed::class, RecoveryCodesRegenerated::class, SecretConfirmed::class, SecretRemoved::class] as $event) {
+            $this->app->make(Dispatcher::class)->listen($event, [SecurityAlerts::class, 'handle']);
+        }
+    }
+
     public function packageRegistered(): void
     {
+        $this->app->bind(abstract: Cleaner::class, concrete: static fn (Application $app): Cleaner => new Cleaner($app->make(Repository::class)));
+
+        $this->app->singleton(abstract: SecurityAlerts::class, concrete: static fn (Application $app): SecurityAlerts => new SecurityAlerts($app->make(Repository::class), $app->make(ModeResolver::class)));
+
         $this->app->singleton(abstract: ModeResolver::class, concrete: static fn (Application $app): ModeResolver => new ModeResolver(
             config: $app->make(Repository::class),
             environment: $app->environment(),
@@ -89,7 +116,7 @@ class OtpServiceProvider extends PackageServiceProvider
 
         $this->app->bind(abstract: ReplayGuard::class, concrete: static fn (Application $app): ReplayGuard => new CacheReplayGuard(cache: $app->make(CacheRepository::class)));
 
-        $this->app->bind(abstract: SecretManager::class, concrete: static fn (Application $app): SecretManager => new SecretManager(guard: $app->make(ReplayGuard::class)));
+        $this->app->bind(abstract: SecretManager::class, concrete: static fn (Application $app): SecretManager => new SecretManager(guard: $app->make(ReplayGuard::class), events: $app->make(Dispatcher::class)));
 
         $this->app->bind(abstract: RecoveryCodes::class, concrete: static fn (Application $app): RecoveryCodes => new RecoveryCodes(config: $app->make(Repository::class), events: $app->make(Dispatcher::class)));
 
@@ -112,6 +139,8 @@ class OtpServiceProvider extends PackageServiceProvider
         });
         $this->app->bind(abstract: MagicLinks::class, concrete: static fn (Application $app): MagicLinks => new MagicLinks($app->make(UrlGenerator::class), $app->make(Repository::class)));
 
+        $this->app->singleton(abstract: AuthenticatorApps::class, concrete: static fn (): AuthenticatorApps => AuthenticatorApps::withDefaults());
+
         $this->app->bind(abstract: OtpContract::class, concrete: static fn (Application $app): OtpContract => new Otp(
             store: $app->make(self::BINDING),
             deliverer: $app->make(Deliverer::class),
@@ -119,6 +148,8 @@ class OtpServiceProvider extends PackageServiceProvider
             links: $app->make(MagicLinks::class),
             recovery: $app->make(RecoveryCodes::class),
             secrets: $app->make(SecretManager::class),
+            apps: $app->make(AuthenticatorApps::class),
+            events: $app->make(Dispatcher::class),
         ));
 
         $this->app->bind(abstract: Limits::class, concrete: static fn (Application $app): Limits => new Limits($app->make(RateLimiter::class), $app->make(Repository::class), $app->make(Dispatcher::class)));

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Authenticator apps: `Apps\AuthenticatorApps` registers the apps a secret can be enrolled for, with ten built in
+  (Google and Microsoft Authenticator are strict SHA-1, 6 digits, 30 seconds). `Otp::totp()->forApp()` refuses
+  settings an app would not honour, and an application can add its own with `register()`.
+- Events and alerts: `CodeVerified`, `CodeVerificationFailed`, `SecretEnrolled`, `SecretConfirmed` and
+  `SecretRemoved`, none carrying a code or secret. Opt-in `SecurityAlert` notifications tell an owner when a
+  recovery code is used, recovery codes are replaced or an authenticator is added or removed.
+- Cleanup: `Cleaner` and `laranail::otp.prune` (`--preview` counts only) remove expired codes and links, spent
+  recovery codes and abandoned enrolments after a grace period, with an optional daily schedule.
 - Manager: `Contracts\Otp` and the `Otp` facade give immutable builders for delivered codes (`code()`,
   `verify()`), magic links, recovery codes and authenticator enrolment. A subject can be any user instance
   (an Eloquent model or an `Authenticatable`). `send()` checks limits first and forgets the code when delivery

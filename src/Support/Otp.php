@@ -8,12 +8,14 @@ use Stringable;
 use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
 use Simtabi\Laranail\Otp\Links\MagicLinks;
+use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Otp\Delivery\Deliverer;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\Otp\Builders\CodeBuilder;
 use Simtabi\Laranail\Otp\Builders\LinkBuilder;
 use Simtabi\Laranail\Otp\Builders\TotpBuilder;
 use Simtabi\Laranail\Otp\Secrets\SecretManager;
+use Simtabi\Laranail\Otp\Apps\AuthenticatorApps;
 use Simtabi\Laranail\Otp\Builders\VerifyBuilder;
 use Simtabi\Laranail\Otp\Models\Otp as OtpModel;
 use Simtabi\Laranail\Otp\Recovery\RecoveryCodes;
@@ -32,6 +34,8 @@ final readonly class Otp implements OtpContract
         private MagicLinks $links,
         private RecoveryCodes $recovery,
         private SecretManager $secrets,
+        private AuthenticatorApps $apps,
+        private Dispatcher $events,
     ) {}
 
     public function code(): CodeBuilder
@@ -41,7 +45,7 @@ final readonly class Otp implements OtpContract
 
     public function verify(Authenticatable|Stringable|string $subject, string $purpose = 'default'): VerifyBuilder
     {
-        return new VerifyBuilder($this->store, $this->limits, Subject::key($subject), $purpose);
+        return new VerifyBuilder($this->store, $this->limits, $this->events, Subject::key($subject), $purpose);
     }
 
     public function link(): LinkBuilder
@@ -56,7 +60,12 @@ final readonly class Otp implements OtpContract
 
     public function totp(): TotpBuilder
     {
-        return new TotpBuilder($this->secrets);
+        return new TotpBuilder($this->secrets, $this->apps);
+    }
+
+    public function apps(): AuthenticatorApps
+    {
+        return $this->apps;
     }
 
     public function generate(string $identifier): OtpModel

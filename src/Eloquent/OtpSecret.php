@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * database dump alone cannot produce codes; `previous_keys` rotation applies as for any encrypted cast.
  *
  * @property int $id
+ * @property string $owner_type
+ * @property string $owner_id
  * @property SecretType $type
  * @property Algorithm $algorithm
  * @property int $digits

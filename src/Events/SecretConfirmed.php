@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Simtabi\Laranail\Otp\Events;
+
+/**
+ * An authenticator secret was confirmed with a right code. It names the owner and the secret's row, never the secret.
+ */
+final readonly class SecretConfirmed
+{
+    public function __construct(public string $ownerType, public string $ownerId, public int $secretId, public string $type) {}
+}

@@ -88,6 +88,39 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Cleanup
+    |--------------------------------------------------------------------------
+    |
+    | php artisan laranail::otp.prune removes codes and links expired for more
+    | than grace_minutes, recovery codes used more than recovery_days ago, and
+    | authenticator enrolments left unconfirmed for more than unconfirmed_hours.
+    | Set schedule to true to run it daily through Laravel's scheduler.
+    |
+    */
+    'cleanup' => [
+        'grace_minutes'     => env(key: 'OTP_CLEANUP_GRACE_MINUTES', default: 60),
+        'recovery_days'     => env(key: 'OTP_CLEANUP_RECOVERY_DAYS', default: 30),
+        'unconfirmed_hours' => env(key: 'OTP_CLEANUP_UNCONFIRMED_HOURS', default: 24),
+        'schedule'          => env(key: 'OTP_CLEANUP_SCHEDULE', default: false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Security Alerts
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, an owner (a notifiable model) is told when a recovery code is
+    | used, recovery codes are replaced, or an authenticator is added or removed.
+    | Off by default, and always silent in dev and demo mode.
+    |
+    */
+    'alerts' => [
+        'enabled'  => env(key: 'OTP_ALERTS', default: false),
+        'channels' => ['mail'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Limits
     |--------------------------------------------------------------------------
     |
