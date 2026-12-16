@@ -77,6 +77,16 @@ Cache keys are keyed hashes, so no address or user id is stored. A check and its
 so two simultaneous requests can both pass by one: the verify limit is a ceiling, not an exact count. Per-code
 attempts (`max_attempts`) still apply as well.
 
+## Magic links
+
+`Links\MagicLinks::issue($subject, $purpose, $route, minutes: 15)` returns a signed, expiring URL, and
+`consume($request, $purpose)` returns the subject once, or `null` for a changed query, an expired signature or row,
+another purpose, a wrong token or a link already used. A link is opened with one conditional delete, so two requests
+cannot both succeed, and `revoke($subject, $purpose)` kills every outstanding link. The table holds a keyed hash of
+the token under a keyed-hash identifier; the token and subject are never stored in clear. No setting is needed: the
+route is yours, and the lifetime is an argument. A mail scanner that prefetches links will use one up, so where that
+matters send the link to a page that asks for a click and consume on its POST.
+
 ## Recovery codes
 
 | Key | Env | Default | Meaning |
