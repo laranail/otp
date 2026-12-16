@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Recovery codes: `Recovery\RecoveryCodes` issues a set (default 8 codes of 10 Crockford characters,
+  shown `ABCDE-FGHJK`), uses one up through a conditional update, counts what remains and, under the
+  `reversible` strategy, shows the unused ones again. The `otp_recovery_codes` table keeps a keyed
+  hash to find a code by; `RecoveryCodeUsed` and `RecoveryCodesRegenerated` carry the owner and counts,
+  never a code. `laranail.otp.recovery.*` configures it, and `migrate` set to `false` skips the table.
 - Code styles: `laranail.otp.characters` accepts the names `numeric`, `alphanumeric` and `crockford`
   (`Codes\Alphabet`) as well as a literal character set. A typed code is read the way its alphabet is
   meant to be: upper case where the alphabet has no lower case, and Crockford's look-alikes resolved.

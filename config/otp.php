@@ -65,4 +65,24 @@ return [
         'table'   => env(key: 'OTP_SECRETS_TABLE', default: 'otp_secrets'),
         'migrate' => env(key: 'OTP_SECRETS_MIGRATE', default: true),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Recovery Codes
+    |--------------------------------------------------------------------------
+    |
+    | Single-use codes for an owner who has lost their authenticator. The hashed
+    | strategy keeps nothing readable; reversible also keeps an encrypted copy so
+    | the unused codes can be shown again. Set migrate to false when the
+    | application stores its recovery codes elsewhere.
+    |
+    */
+    'recovery' => [
+        'strategy' => env(key: 'OTP_RECOVERY_STRATEGY', default: 'hashed'),
+        'count'    => env(key: 'OTP_RECOVERY_COUNT', default: 8),
+        'length'   => env(key: 'OTP_RECOVERY_LENGTH', default: 10),
+        'group'    => env(key: 'OTP_RECOVERY_GROUP', default: 5),
+        'table'    => env(key: 'OTP_RECOVERY_TABLE', default: 'otp_recovery_codes'),
+        'migrate'  => env(key: 'OTP_RECOVERY_MIGRATE', default: true),
+    ],
 ];

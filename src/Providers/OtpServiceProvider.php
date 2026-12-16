@@ -6,10 +6,12 @@ namespace Simtabi\Laranail\Otp\Providers;
 
 use Simtabi\Laranail\Otp\Codes\CodeStore;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Package\Tools\Package;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 use Simtabi\Laranail\Otp\Secrets\SecretManager;
 use Illuminate\Contracts\Foundation\Application;
+use Simtabi\Laranail\Otp\Recovery\RecoveryCodes;
 use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
@@ -42,6 +44,10 @@ class OtpServiceProvider extends PackageServiceProvider
             $package->hasMigration('create_otp_secrets_table');
         }
 
+        if (filter_var(config(key: 'laranail.otp.recovery.migrate', default: true), FILTER_VALIDATE_BOOLEAN)) {
+            $package->hasMigration('create_otp_recovery_codes_table');
+        }
+
         $package->runsMigrations();
     }
 
@@ -52,6 +58,8 @@ class OtpServiceProvider extends PackageServiceProvider
         $this->app->bind(abstract: ReplayGuard::class, concrete: static fn (Application $app): ReplayGuard => new CacheReplayGuard(cache: $app->make(CacheRepository::class)));
 
         $this->app->bind(abstract: SecretManager::class, concrete: static fn (Application $app): SecretManager => new SecretManager(guard: $app->make(ReplayGuard::class)));
+
+        $this->app->bind(abstract: RecoveryCodes::class, concrete: static fn (Application $app): RecoveryCodes => new RecoveryCodes(config: $app->make(Repository::class), events: $app->make(Dispatcher::class)));
 
         // The bare `otp` key is a flat container name any sibling package or the host
         // application could also claim. Kept as an alias so existing app('otp') callers

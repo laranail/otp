@@ -41,6 +41,22 @@ change, list the old key in `APP_PREVIOUS_KEYS`; a secret that no key can decryp
 `migrate` is read before the package config is merged, so set it in the application's own
 `config/laranail/otp.php`, not only in the environment of a published copy.
 
+## Recovery codes
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.recovery.strategy` | `OTP_RECOVERY_STRATEGY` | `hashed` | `hashed` keeps nothing readable; `reversible` also keeps an encrypted copy so unused codes can be shown again |
+| `laranail.otp.recovery.count` | `OTP_RECOVERY_COUNT` | `8` | codes per set |
+| `laranail.otp.recovery.length` | `OTP_RECOVERY_LENGTH` | `10` | characters per code, at least 8 (Crockford alphabet, about 5 bits each) |
+| `laranail.otp.recovery.group` | `OTP_RECOVERY_GROUP` | `5` | group size for display (`ABCDE-FGHJK`) |
+| `laranail.otp.recovery.table` | `OTP_RECOVERY_TABLE` | `otp_recovery_codes` | table name |
+| `laranail.otp.recovery.migrate` | `OTP_RECOVERY_MIGRATE` | `true` | `false` skips the table, like the secrets setting |
+
+A code is looked up by an HMAC keyed with the application key and used by one conditional update, so
+two requests with the same code cannot both pass. Typed codes are read without hyphens or spaces,
+in either case, with `O`, `I` and `L` read as `0`, `1` and `1`. Throttle attempts at the edge as for
+any sign-in step.
+
 ## Choosing values
 
 - **Keyspace.** Six digits is a million codes. With five attempts per code, a guesser has about a

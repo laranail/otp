@@ -14,6 +14,14 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 trait HasOtp
 {
     /**
+     * @return MorphMany<OtpRecoveryCode, $this>
+     */
+    public function otpRecoveryCodes(): MorphMany
+    {
+        return $this->morphMany(OtpRecoveryCode::class, 'owner');
+    }
+
+    /**
      * @return MorphMany<OtpSecret, $this>
      */
     public function otpSecrets(): MorphMany
