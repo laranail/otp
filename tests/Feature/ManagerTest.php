@@ -15,6 +15,7 @@ use Simtabi\Laranail\Otp\Eloquent\HasOtp;
 use Simtabi\Laranail\Otp\Testing\OtpFake;
 use Simtabi\Laranail\Otp\Limits\RateLimited;
 use Simtabi\Laranail\Otp\Delivery\ArrayChannel;
+use PHPUnit\Framework\ExpectationFailedException;
 use Simtabi\Laranail\Otp\Contracts\ChannelRegistry;
 use Simtabi\Laranail\Otp\Delivery\DeliveryException;
 use Simtabi\Laranail\Otp\Contracts\Otp as OtpContract;
@@ -222,7 +223,7 @@ it('fakes delivery and exposes assertions and the last code', function (): void 
     $fake->assertSent(purpose: 'login');
     $fake->assertSentTimes(1);
 
-    expect(fn () => $fake->assertSent(to: 'nobody@example.com'))->toThrow(Throwable::class)
+    expect(fn () => $fake->assertSent(to: 'nobody@example.com'))->toThrow(ExpectationFailedException::class)
         ->and(otp()->verify('user:7', 'login')->code($fake->lastCode('ama@example.com'))->passes())->toBeTrue();
 });
 
