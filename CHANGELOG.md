@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Algorithms\Hotp` (RFC 4226) and `Algorithms\Totp` (RFC 6238) with SHA-1, SHA-256 and SHA-512, 6 to 8
+  digits and a configurable period. `verify()` compares every candidate in the window and returns the
+  matched counter or time step, so a caller can refuse a replay. `Base32` (RFC 4648), `Secret`
+  (redacted in debug output, not serialisable) and `KeyUri` (`otpauth://` URIs) complete the set. The
+  RFC 4226 and 6238 vectors run as tests, and `pragmarx/google2fa` joins `require-dev` for a
+  cross-check.
 - `Codes\CodeStore`, the code store behind the `Otp` facade. It reads `laranail.otp.*` on every
   call, so a changed setting applies to the next code, and it adds `forget($identifier)`.
 - `validate()` ignores spaces and hyphens typed between groups (`123 456`), unless the configured
