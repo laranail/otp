@@ -88,6 +88,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Limits
+    |--------------------------------------------------------------------------
+    |
+    | cooldown: seconds before the same destination may be sent another code.
+    | send_max per send_window: codes per destination. verify_max per
+    | verify_window: wrong codes per subject before it is locked out. A zero
+    | turns that limit off; enabled turns all of them off.
+    |
+    */
+    'limits' => [
+        'enabled'       => env(key: 'OTP_LIMITS_ENABLED', default: true),
+        'cooldown'      => env(key: 'OTP_LIMITS_COOLDOWN', default: 60),
+        'send_max'      => env(key: 'OTP_LIMITS_SEND_MAX', default: 5),
+        'send_window'   => env(key: 'OTP_LIMITS_SEND_WINDOW', default: 3600),
+        'verify_max'    => env(key: 'OTP_LIMITS_VERIFY_MAX', default: 10),
+        'verify_window' => env(key: 'OTP_LIMITS_VERIFY_WINDOW', default: 900),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Delivery
     |--------------------------------------------------------------------------
     |

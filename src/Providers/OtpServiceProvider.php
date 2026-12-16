@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\Otp\Providers;
 
 use Psr\Log\LoggerInterface;
+use Illuminate\Cache\RateLimiter;
+use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Demo\Mode\DemoMode;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
 use Illuminate\Notifications\Notification;
@@ -104,6 +106,8 @@ class OtpServiceProvider extends PackageServiceProvider
 
             return $registry;
         });
+        $this->app->bind(abstract: Limits::class, concrete: static fn (Application $app): Limits => new Limits($app->make(RateLimiter::class), $app->make(Repository::class), $app->make(Dispatcher::class)));
+
         $this->app->bind(abstract: Deliverer::class, concrete: static fn (Application $app): Deliverer => new Deliverer($app->make(ChannelRegistryContract::class), $app->make(Dispatcher::class), $app->make(ModeResolver::class), $app->make(ArrayChannel::class)));
 
         // The bare `otp` key is a flat container name any sibling package or the host

@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Simtabi\Laranail\Otp\Limits;
+
+use InvalidArgumentException;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Events\Dispatcher;
+use Simtabi\Laranail\Otp\Events\CodeRateLimited;
+
+/**
+ * Three limits, each keyed by a hash so no address or user id sits in the cache:
+ * a resend cooldown and a send ceiling per destination, and a failed-verify lockout per subject.
+ *
+ * Settings come from `laranail.otp.limits.*` on every call; `0` turns one limit off and
+ * `enabled` turns all of them off. A check and the hit that follows are separate cache
+ * operations, so two simultaneous requests can both pass by one; the verify limit is
+ * therefore a ceiling, not an exact count.
+ */
+final readonly class Limits
+{
+    public function __construct(private RateLimiter $limiter, private Repository $config, private Dispatcher $events) {}
+
+    /**
+     * Call before sending a code. Throws when the cooldown or the send ceiling applies; otherwise records the send.
+     *
+     * @throws RateLimited
+     */
+    public function send(string $destination): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+
+        $key = $this->key('destination', $this->canonical($destination));
+        $cooldown = $this->setting('cooldown', 60);
+        $max = $this->setting('send_max', 5);
+        $window = $this->setting('send_window', 3600);
+
+        if ($cooldown > 0 && $this->limiter->tooManyAttempts($key . ':cooldown', 1)) {
+            $this->refuse(LimitKind::Cooldown, $this->limiter->availableIn($key . ':cooldown'));
+        }
+
+        if ($max > 0 && $this->limiter->tooManyAttempts($key . ':send', $max)) {
+            $this->refuse(LimitKind::Send, $this->limiter->availableIn($key . ':send'));
+        }
+
+        if ($cooldown > 0) {
+            $this->limiter->hit($key . ':cooldown', $cooldown);
+        }
+
+        if ($max > 0) {
+            $this->limiter->hit($key . ':send', $window);
+        }
+    }
+
+    /**
+     * Call before checking a code. Throws while the subject is locked out.
+     *
+     * @throws RateLimited
+     */
+    public function ensureCanVerify(string $subject): void
+    {
+        $max = $this->setting('verify_max', 10);
+
+        if (! $this->enabled() || $max === 0) {
+            return;
+        }
+
+        $key = $this->key('subject', $subject) . ':verify';
+
+        if ($this->limiter->tooManyAttempts($key, $max)) {
+            $this->refuse(LimitKind::Verify, $this->limiter->availableIn($key));
+        }
+    }
+
+    public function failedVerify(string $subject): void
+    {
+        if ($this->enabled() && $this->setting('verify_max', 10) > 0) {
+            $this->limiter->hit($this->key('subject', $subject) . ':verify', $this->setting('verify_window', 900));
+        }
+    }
+
+    public function verified(string $subject): void
+    {
+        $this->limiter->clear($this->key('subject', $subject) . ':verify');
+    }
+
+    private function refuse(LimitKind $kind, int $retryAfter): never
+    {
+        $this->events->dispatch(new CodeRateLimited($kind->value, $retryAfter));
+
+        throw new RateLimited($kind, $retryAfter);
+    }
+
+    private function enabled(): bool
+    {
+        return filter_var($this->config->get('laranail.otp.limits.enabled', true), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    private function setting(string $name, int $default): int
+    {
+        $value = $this->config->integer('laranail.otp.limits.' . $name, $default);
+
+        if ($value < 0) {
+            throw new InvalidArgumentException(message: "Configuration value [laranail.otp.limits.{$name}] must not be negative, [{$value}] given.");
+        }
+
+        return $value;
+    }
+
+    private function canonical(string $destination): string
+    {
+        return mb_strtolower(trim($destination));
+    }
+
+    private function key(string $scope, string $value): string
+    {
+        return 'laranail.otp.limits.' . $scope . '.' . hash_hmac('sha256', $value, $this->config->string('app.key'));
+    }
+}

@@ -61,6 +61,22 @@ Two route middleware ship, named for the vendor and package:
 | `laranail-otp-expose` | adds `X-Otp-Mode` in a sandbox, and in `dev` alone `X-Otp-Code` with the last captured code, for browser and API tests |
 | `laranail-otp-mode:dev,demo` | the route answers 404 unless one of the listed modes is active, for a development inbox |
 
+## Limits
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.limits.enabled` | `OTP_LIMITS_ENABLED` | `true` | `false` turns every limit off |
+| `laranail.otp.limits.cooldown` | `OTP_LIMITS_COOLDOWN` | `60` | seconds before the same destination may be sent another code |
+| `laranail.otp.limits.send_max` / `send_window` | `OTP_LIMITS_SEND_MAX` / `_SEND_WINDOW` | `5` / `3600` | codes per destination per window |
+| `laranail.otp.limits.verify_max` / `verify_window` | `OTP_LIMITS_VERIFY_MAX` / `_VERIFY_WINDOW` | `10` / `900` | wrong codes per subject before lockout |
+
+A `0` turns one limit off. `Limits::send($destination)` runs before delivery, `ensureCanVerify($subject)` before a
+check, `failedVerify($subject)` after a wrong code and `verified($subject)` after a right one. A refusal throws
+`RateLimited` with `kind` and `retryAfter`, renders as `429` with `Retry-After`, and dispatches `CodeRateLimited`.
+Cache keys are keyed hashes, so no address or user id is stored. A check and its hit are separate cache operations,
+so two simultaneous requests can both pass by one: the verify limit is a ceiling, not an exact count. Per-code
+attempts (`max_attempts`) still apply as well.
+
 ## Recovery codes
 
 | Key | Env | Default | Meaning |

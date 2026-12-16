@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Limits: `Limits\Limits` adds a resend cooldown and a send ceiling per destination and a failed-verify
+  lockout per subject on Laravel's rate limiter, with keyed-hash cache keys. A refusal is `RateLimited`
+  (`kind`, `retryAfter`, renders `429` with `Retry-After`) and `CodeRateLimited`, which names neither the
+  destination nor the subject. `laranail.otp.limits.*` configures it; `0` turns one limit off.
 - Dev and demo mode: `Modes\ModeResolver` reads `laranail.otp.mode.*` per call and fails closed outside
   the listed environments. In `dev` and `demo`, `Deliverer` captures messages in an outbox instead of
   sending, and in `demo` a configured fixed code validates for any identifier. `laranail-otp-expose` shows
