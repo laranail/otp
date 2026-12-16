@@ -41,6 +41,26 @@ change, list the old key in `APP_PREVIOUS_KEYS`; a secret that no key can decryp
 `migrate` is read before the package config is merged, so set it in the application's own
 `config/laranail/otp.php`, not only in the environment of a published copy.
 
+## Dev and demo mode
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.mode.driver` | `OTP_MODE` | `off` | `off`, `dev`, `demo`, or `auto` (follow `laranail/demo-mode` when installed and active) |
+| `laranail.otp.mode.environments` | | `local`, `testing`, `demo`, `staging` | the only environments where a sandbox is honoured |
+| `laranail.otp.mode.fixed_code` | `OTP_FIXED_CODE` | none | demo code accepted for any identifier; set it from the environment |
+
+In `dev` and `demo` nothing reaches a real channel: the message is captured in an outbox and `CodeSent` is still
+dispatched. In `demo`, the fixed code validates for any identifier and consumes nothing, so pick one that is
+published to visitors and protects nothing. The mode fails closed: a sandbox driver in an environment that is not
+listed reads as `off`, and `ModeResolver::problem()` says why.
+
+Two route middleware ship, named for the vendor and package:
+
+| Alias | Effect |
+|---|---|
+| `laranail-otp-expose` | adds `X-Otp-Mode` in a sandbox, and in `dev` alone `X-Otp-Code` with the last captured code, for browser and API tests |
+| `laranail-otp-mode:dev,demo` | the route answers 404 unless one of the listed modes is active, for a development inbox |
+
 ## Recovery codes
 
 | Key | Env | Default | Meaning |

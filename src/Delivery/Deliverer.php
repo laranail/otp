@@ -7,16 +7,22 @@ namespace Simtabi\Laranail\Otp\Delivery;
 use Throwable;
 use Simtabi\Laranail\Otp\Events\CodeSent;
 use Illuminate\Contracts\Events\Dispatcher;
+use Simtabi\Laranail\Otp\Modes\ModeResolver;
 use Simtabi\Laranail\Otp\Contracts\ChannelRegistry;
 use Simtabi\Laranail\Otp\Events\CodeDeliveryFailed;
 
 /**
- * Sends a message through a named channel, classifies what goes wrong and reports both outcomes
+ * Sends a message through a named channel (or, in a sandbox, into the outbox), classifies what goes wrong and reports both outcomes
  * with events that carry a hint of the destination and never the code.
  */
 final readonly class Deliverer
 {
-    public function __construct(private ChannelRegistry $channels, private Dispatcher $events) {}
+    public function __construct(
+        private ChannelRegistry $channels,
+        private Dispatcher $events,
+        private ?ModeResolver $mode = null,
+        private ?ArrayChannel $outbox = null,
+    ) {}
 
     /**
      * @throws DeliveryException
@@ -34,7 +40,7 @@ final readonly class Deliverer
         }
 
         try {
-            $registered->send($message);
+            ($this->mode?->isSandbox() === true && $this->outbox !== null ? $this->outbox : $registered)->send($message);
         } catch (DeliveryException $exception) {
             $this->fail($channel, $message, $exception);
         } catch (Throwable $exception) {

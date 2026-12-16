@@ -68,6 +68,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Dev And Demo Mode
+    |--------------------------------------------------------------------------
+    |
+    | driver: off, dev, demo, or auto (follow laranail/demo-mode when installed).
+    | In dev and demo nothing is delivered: messages are captured in an outbox.
+    | In dev, the laranail-otp-expose middleware shows the last code in a header.
+    | In demo, fixed_code is accepted for any identifier, so choose one that is
+    | published to visitors and protects nothing. A sandbox is only honoured in
+    | the listed environments; anywhere else, including production, it reads as
+    | off. Set fixed_code from the environment, never in a committed file.
+    |
+    */
+    'mode' => [
+        'driver'       => env(key: 'OTP_MODE', default: 'off'),
+        'environments' => ['local', 'testing', 'demo', 'staging'],
+        'fixed_code'   => env(key: 'OTP_FIXED_CODE'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Delivery
     |--------------------------------------------------------------------------
     |

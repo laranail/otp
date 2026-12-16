@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Dev and demo mode: `Modes\ModeResolver` reads `laranail.otp.mode.*` per call and fails closed outside
+  the listed environments. In `dev` and `demo`, `Deliverer` captures messages in an outbox instead of
+  sending, and in `demo` a configured fixed code validates for any identifier. `laranail-otp-expose` shows
+  the last code in `X-Otp-Code` in dev mode only, and `laranail-otp-mode` hides a route unless a listed mode
+  is active. `auto` follows `laranail/demo-mode` when it is installed, with no hard dependency.
 - Delivery: `Contracts\Channel` and `ChannelRegistry`, `Delivery\Deliverer` (sends through a named
   channel, classifies failures as `DeliveryFailure` and reports `CodeSent` and `CodeDeliveryFailed`,
   which carry a masked destination and never the code or a transport's error text),

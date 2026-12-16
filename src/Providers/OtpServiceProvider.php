@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\Otp\Providers;
 
 use Psr\Log\LoggerInterface;
+use Simtabi\Laranail\Demo\Mode\DemoMode;
 use Simtabi\Laranail\Otp\Codes\CodeStore;
 use Illuminate\Notifications\Notification;
 use Simtabi\Laranail\Otp\Delivery\Message;
@@ -12,8 +13,10 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Package\Tools\Package;
 use Simtabi\Laranail\Otp\Delivery\Deliverer;
+use Simtabi\Laranail\Otp\Modes\ModeResolver;
 use Simtabi\Laranail\Otp\Delivery\LogChannel;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
+use Simtabi\Laranail\Otp\Delivery\ArrayChannel;
 use Simtabi\Laranail\Otp\Secrets\SecretManager;
 use Illuminate\Contracts\Foundation\Application;
 use Simtabi\Laranail\Otp\Recovery\RecoveryCodes;
@@ -21,6 +24,8 @@ use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 use Simtabi\Laranail\Otp\Delivery\ChannelRegistry;
 use Simtabi\Laranail\Otp\Codes\ConfiguredCodeStore;
 use Simtabi\Laranail\Otp\Delivery\CodeNotification;
+use Simtabi\Laranail\Otp\Http\Middleware\ExposeCode;
+use Simtabi\Laranail\Otp\Http\Middleware\RequireMode;
 use Simtabi\Laranail\Otp\Delivery\NotificationChannel;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
@@ -47,6 +52,8 @@ class OtpServiceProvider extends PackageServiceProvider
         $package
             ->name(name: 'laranail/otp')
             ->hasConfigFile(configFileName: 'otp')
+            ->registerRouteMiddleware('laranail-otp-expose', ExposeCode::class)
+            ->registerRouteMiddleware('laranail-otp-mode', RequireMode::class)
             ->hasMigrations('create_otps_table', 'update_otps_table_add_attempts');
 
         // Read before the package config is merged, so only an application's own setting can turn it off.
@@ -63,7 +70,16 @@ class OtpServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
-        $this->app->singleton(abstract: self::BINDING, concrete: static fn (Application $app): CodeStore => new ConfiguredCodeStore(config: $app->make(Repository::class)));
+        $this->app->singleton(abstract: ModeResolver::class, concrete: static fn (Application $app): ModeResolver => new ModeResolver(
+            config: $app->make(Repository::class),
+            environment: $app->environment(),
+            demoModeActive: static fn (): bool => class_exists(DemoMode::class) && $app->bound(DemoMode::class) && $app->make(DemoMode::class)->isActive(),
+        ));
+
+        // What a sandbox captures instead of delivering. One instance, so a response can read what a request queued.
+        $this->app->singleton(abstract: ArrayChannel::class);
+
+        $this->app->singleton(abstract: self::BINDING, concrete: static fn (Application $app): CodeStore => new ConfiguredCodeStore(config: $app->make(Repository::class), mode: $app->make(ModeResolver::class)));
 
         $this->app->bind(abstract: ReplayGuard::class, concrete: static fn (Application $app): ReplayGuard => new CacheReplayGuard(cache: $app->make(CacheRepository::class)));
 
@@ -88,7 +104,7 @@ class OtpServiceProvider extends PackageServiceProvider
 
             return $registry;
         });
-        $this->app->bind(abstract: Deliverer::class, concrete: static fn (Application $app): Deliverer => new Deliverer($app->make(ChannelRegistryContract::class), $app->make(Dispatcher::class)));
+        $this->app->bind(abstract: Deliverer::class, concrete: static fn (Application $app): Deliverer => new Deliverer($app->make(ChannelRegistryContract::class), $app->make(Dispatcher::class), $app->make(ModeResolver::class), $app->make(ArrayChannel::class)));
 
         // The bare `otp` key is a flat container name any sibling package or the host
         // application could also claim. Kept as an alias so existing app('otp') callers
