@@ -7,6 +7,101 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The test base reads `DB_CONNECTION` (`mysql` or `pgsql`, with the usual `DB_*` variables) so the whole suite can run on a real server, and a new test rolls every migration back and forward again. Both ran green on SQLite, MySQL 8.0 and PostgreSQL 16.
+- A `JavaScript` workflow runs the browser module's tests (`npm test`) on pull requests, and `tests/Architecture/WorkflowsTest.php`
+  guards the workflows: pull requests only, a timeout on every job they run themselves, and an `npm test` step.
+- The repository is public: `SECURITY.md` names GitHub private vulnerability reporting first, and `composer.json`
+  carries the homepage and documentation URLs.
+- `Codes\CodeStore` takes an optional `model` class name, so a host package can keep its codes in a subclass with its
+  own table. The default is unchanged.
+- Table and connection: `laranail.otp.table` (`OTP_TABLE`) and `laranail.otp.connection` (`OTP_CONNECTION`) name where
+  delivered codes and magic links are kept, so an application with a populated table of its own can keep it. The
+  migrations create the configured table only when it is missing.
+- Docs: installation, getting started, architecture, release and upgrade notes rewritten for 0.2, and a page for
+  each subsystem (TOTP and apps, recovery codes, magic links, channels, limits, dev and demo mode, events and
+  alerts, cleanup). A conformance test fails on a page missing from the README index, a wrong footer, an
+  undocumented config key or environment variable, or a publish tag the package does not register.
+- Doctor: `laranail::otp.doctor` runs eight checks (application key, tables, mode, cache driver, channels,
+  unscheduled pruning, weak settings, limits) without touching the network, reports the number of checks it
+  made, and exits non-zero for a failure or, with `--strict`, any warning.
+- UI: six headless Blade components (`input`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`), neutral
+  `otp.css`, and a dependency-free `otp.js` with a DOM-free controller, segmented, single, masked and grouped
+  inputs, paste and autofill, WebOTP, auto-submit, a seeded resend countdown and recovery-code copy and download.
+  Published with `php artisan vendor:publish --tag=laranail::otp-assets`.
+- Rules and requests: `Rules\OtpFormat` (also `otp_format`) checks shape only, `Rules\ValidOtp` checks and
+  consumes a delivered, authenticator or recovery code, and abstract `VerifyOtpRequest` and `SendOtpRequest`
+  return `toData()` objects. Every failure gives one translated message. `CodeStore::isWellFormed()` is the
+  shared shape check.
+- Authenticator apps: `Apps\AuthenticatorApps` registers the apps a secret can be enrolled for, with ten built in
+  (Google and Microsoft Authenticator are strict SHA-1, 6 digits, 30 seconds). `Otp::totp()->forApp()` refuses
+  settings an app would not honour, and an application can add its own with `register()`.
+- Events and alerts: `CodeVerified`, `CodeVerificationFailed`, `SecretEnrolled`, `SecretConfirmed` and
+  `SecretRemoved`, none carrying a code or secret. Opt-in `SecurityAlert` notifications tell an owner when a
+  recovery code is used, recovery codes are replaced or an authenticator is added or removed.
+- Cleanup: `Cleaner` and `laranail::otp.prune` (`--preview` counts only) remove expired codes and links, spent
+  recovery codes and abandoned enrolments after a grace period, with an optional daily schedule.
+- Manager: `Contracts\Otp` and the `Otp` facade give immutable builders for delivered codes (`code()`,
+  `verify()`), magic links, recovery codes and authenticator enrolment. A subject can be any user instance
+  (an Eloquent model or an `Authenticatable`). `send()` checks limits first and forgets the code when delivery
+  fails. `Otp::fake()` captures delivery and switches limits off. The 0.1.x facade calls are delegated.
+- Magic links: `Links\MagicLinks` issues a signed, expiring URL and accepts it once. The server row holds
+  keyed hashes only, a link offered for another purpose is not burned, and `revoke` ends all links for a
+  subject and purpose.
+- Limits: `Limits\Limits` adds a resend cooldown and a send ceiling per destination and a failed-verify
+  lockout per subject on Laravel's rate limiter, with keyed-hash cache keys. A refusal is `RateLimited`
+  (`kind`, `retryAfter`, renders `429` with `Retry-After`) and `CodeRateLimited`, which names neither the
+  destination nor the subject. `laranail.otp.limits.*` configures it; `0` turns one limit off.
+- Dev and demo mode: `Modes\ModeResolver` reads `laranail.otp.mode.*` per call and fails closed outside
+  the listed environments. In `dev` and `demo`, `Deliverer` captures messages in an outbox instead of
+  sending, and in `demo` a configured fixed code validates for any identifier. `laranail-otp-expose` shows
+  the last code in `X-Otp-Code` in dev mode only, and `laranail-otp-mode` hides a route unless a listed mode
+  is active. `auto` follows `laranail/demo-mode` when it is installed, with no hard dependency.
+- Delivery: `Contracts\Channel` and `ChannelRegistry`, `Delivery\Deliverer` (sends through a named
+  channel, classifies failures as `DeliveryFailure` and reports `CodeSent` and `CodeDeliveryFailed`,
+  which carry a masked destination and never the code or a transport's error text),
+  `NotificationChannel` (any Laravel notification channel, routed on demand), a `mail` channel registered
+  when notifications are installed, `ArrayChannel` for tests and `LogChannel`, which writes the code to
+  the log and is off unless `laranail.otp.delivery.log` is on.
+- Recovery codes: `Recovery\RecoveryCodes` issues a set (default 8 codes of 10 Crockford characters,
+  shown `ABCDE-FGHJK`), uses one up through a conditional update, counts what remains and, under the
+  `reversible` strategy, shows the unused ones again. The `otp_recovery_codes` table keeps a keyed
+  hash to find a code by; `RecoveryCodeUsed` and `RecoveryCodesRegenerated` carry the owner and counts,
+  never a code. `laranail.otp.recovery.*` configures it, and `migrate` set to `false` skips the table.
+- Code styles: `laranail.otp.characters` accepts the names `numeric`, `alphanumeric` and `crockford`
+  (`Codes\Alphabet`) as well as a literal character set. A typed code is read the way its alphabet is
+  meant to be: upper case where the alphabet has no lower case, and Crockford's look-alikes resolved.
+  `Codes\CodeFormat` groups a code for display (`123-456`). `validate()` now runs a decoy query for an
+  identifier that holds no code, so it takes as many queries as a wrong guess.
+- Authenticator secrets: the `otp_secrets` table (skipped with `laranail.otp.secrets.migrate` set to
+  `false`), the `Eloquent\OtpSecret` model with an encrypted secret, the `Eloquent\HasOtp` trait for
+  owners, and `Secrets\SecretManager` to enrol, confirm, verify and remove TOTP and HOTP secrets. An owner
+  may hold several; a secret counts only once a right code has confirmed it; an HOTP counter advances
+  through one conditional update, so two requests with the same code cannot both pass.
+- Replay protection: `Contracts\ReplayGuard`, a cache-backed `Replay\CacheReplayGuard` (atomic `add()`, the
+  subject hashed out of the key) and `Verification\TotpVerifier`, which accepts a time step once per
+  subject and claims it only for a right code. `Hotp::resync()` recovers a drifted counter from two
+  consecutive codes (RFC 4226 section 7.4).
+- `Algorithms\Hotp` (RFC 4226) and `Algorithms\Totp` (RFC 6238) with SHA-1, SHA-256 and SHA-512, 6 to 8
+  digits and a configurable period. `verify()` compares every candidate in the window and returns the
+  matched counter or time step, so a caller can refuse a replay. `Base32` (RFC 4648), `Secret`
+  (redacted in debug output, not serialisable) and `KeyUri` (`otpauth://` URIs) complete the set. The
+  RFC 4226 and 6238 vectors run as tests, and `pragmarx/google2fa` joins `require-dev` for a
+  cross-check.
+- `Codes\CodeStore`, the code store behind the `Otp` facade. It reads `laranail.otp.*` on every
+  call, so a changed setting applies to the next code, and it adds `forget($identifier)`.
+- `validate()` ignores spaces and hyphens typed between groups (`123 456`), unless the configured
+  alphabet contains them. Stored hashes are unchanged.
+
+### Changed
+
+- `Services\OtpService` is deprecated in favour of `CodeStore`. It keeps its five-argument
+  constructor and every method, and now extends `CodeStore`. Removal not before 1.0.
+
+- The licence is now MIT (it was proprietary), with package metadata (description, keywords,
+  authors, support links) in `composer.json`, and the branch alias moves to `0.2.x-dev`.
+
 ## [0.1.1] - 2026-12-07
 
 ### Added

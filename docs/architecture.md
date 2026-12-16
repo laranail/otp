@@ -6,13 +6,29 @@ How codes are stored, checked and cleaned up, and why.
 
 | Part | Role |
 |---|---|
-| `Simtabi\Laranail\Otp\Services\OtpService` | Issues and checks codes; bound as `laranail.otp` |
-| `Simtabi\Laranail\Otp\Facades\Otp` | Facade over `laranail.otp` |
-| `Simtabi\Laranail\Otp\Models\Otp` | One row per live code, in the `otps` table |
-| `Simtabi\Laranail\Otp\Providers\OtpServiceProvider` | Reads and validates config, registers the service and migrations |
+| `Contracts\Otp` (`Support\Otp`, facade `Otp`) | the manager: builders for codes, links, recovery codes and TOTP, and the app registry |
+| `Codes\CodeStore` | issues and consumes delivered codes; settings read on every call |
+| `Services\OtpService` | the 0.1.x service, now a deprecated subclass of the store |
+| `Secrets\SecretManager`, `Algorithms\*` | authenticator secrets, HOTP and TOTP, and the replay guard |
+| `Recovery\RecoveryCodes`, `Links\MagicLinks` | recovery codes and signed links |
+| `Delivery\*`, `Limits\*`, `Modes\*` | channels and the outbox, rate limits, and dev and demo mode |
+| `Cleanup\Cleaner`, `Doctor\Doctor` | pruning and the setup checks |
+| `Rules\*`, `Http\*`, `resources/` | rules, form requests, Blade components and the browser module |
 
-The bare `otp` container key is a deprecated alias of `laranail.otp`. It resolves the same instance
-and may be removed in the next minor after 0.1.
+The package is built for Laravel and takes Laravel's own contracts in constructors. It uses no facade or helper inside its classes, except the facade itself. The bare `otp` container key is a deprecated alias of `laranail.otp`.
+
+## Why the manager is thin
+
+Every storage and checking rule lives in a small class that can be tested alone; the manager and its builders only assemble inputs. Builders are immutable, so a shared one is safe under Octane, and no value derived from a request or user is held in a singleton.
+
+## Why each secret has the storage it has
+
+| Thing | Stored as | Why |
+|---|---|---|
+| delivered code | keyed HMAC of identifier and code | the plain code is shown once; a dump cannot reveal it |
+| magic-link token | keyed HMAC under a keyed-hash identifier | neither token nor subject in clear |
+| recovery code | keyed HMAC, optionally an encrypted copy | `reversible` lets unused codes be shown again |
+| authenticator secret | encrypted with the application key | it must be readable to compute codes, so it is encrypted, not hashed |
 
 ## Why codes are hashed, not encrypted
 
@@ -47,13 +63,7 @@ and both still expire.
 
 ## Cleanup
 
-Expired rows are `Prunable`:
-
-```bash
-php artisan model:prune --model="Simtabi\Laranail\Otp\Models\Otp"
-```
-
-Schedule it in the application's console routes to keep the table small.
+`php artisan laranail::otp.prune` removes expired codes and links, spent recovery codes and abandoned enrolments (see [Cleanup](tools/cleanup.md)). The `Otp` model is still `Prunable`, so `model:prune` works as in 0.1.x.
 
 ---
 

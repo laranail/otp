@@ -14,22 +14,28 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasColumn(table: 'otps', column: 'attempts')) {
+        $connection = config(key: 'laranail.otp.connection');
+        $name = config()->string(key: 'laranail.otp.table', default: 'otps');
+
+        if (Schema::connection($connection)->hasColumn(table: $name, column: 'attempts')) {
             return;
         }
 
-        Schema::table(table: 'otps', callback: function (Blueprint $table): void {
+        Schema::connection($connection)->table(table: $name, callback: function (Blueprint $table): void {
             $table->unsignedSmallInteger(column: 'attempts')->default(value: 0)->after(column: 'token');
         });
     }
 
     public function down(): void
     {
-        if (! Schema::hasColumn(table: 'otps', column: 'attempts')) {
+        $connection = config(key: 'laranail.otp.connection');
+        $name = config()->string(key: 'laranail.otp.table', default: 'otps');
+
+        if (! Schema::connection($connection)->hasColumn(table: $name, column: 'attempts')) {
             return;
         }
 
-        Schema::table(table: 'otps', callback: function (Blueprint $table): void {
+        Schema::connection($connection)->table(table: $name, callback: function (Blueprint $table): void {
             $table->dropColumn(columns: 'attempts');
         });
     }

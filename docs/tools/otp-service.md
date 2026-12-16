@@ -1,7 +1,7 @@
 # `OtpService`
 
-The one service, `Simtabi\Laranail\Otp\Services\OtpService`, resolved as `laranail.otp` and through
-the `Otp` facade. It has three public methods.
+The 0.1.x service, `Simtabi\Laranail\Otp\Services\OtpService`, resolved as `laranail.otp` and through
+the `Otp` facade. Deprecated in 0.2 in favour of `Codes\CodeStore` and the [`Otp` manager](otp-manager.md), and still working; earliest removal is 1.0. It has three public methods.
 
 ## `generate(string $identifier): Otp`
 

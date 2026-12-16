@@ -7,3 +7,8 @@ parameters:
         - src
         - database
     tmpDir: build/phpstan
+    ignoreErrors:
+        # A trait for the host's own models; this package has none of its own to use it.
+        -
+            identifier: trait.unused
+            path: src/Eloquent/HasOtp.php

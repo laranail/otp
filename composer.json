@@ -1,7 +1,28 @@
 {
     "name": "laranail/otp",
     "type": "library",
-    "license": "proprietary",
+    "description": "One-time passwords for Laravel: stored, delivered and time-based codes with attempt limits.",
+    "keywords": [
+        "laravel",
+        "otp",
+        "one-time-password",
+        "totp",
+        "hotp",
+        "two-factor"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Simtabi",
+            "email": "opensource@simtabi.com"
+        }
+    ],
+    "homepage": "https://opensource.simtabi.com/products/laranail/otp",
+    "support": {
+        "issues": "https://github.com/laranail/otp/issues",
+        "source": "https://github.com/laranail/otp",
+        "docs": "https://opensource.simtabi.com/documentation/laranail/otp/"
+    },
     "repositories": [
         {
             "type": "vcs",
@@ -28,7 +49,8 @@
         "pestphp/pest": "^4.6 || ^5.0",
         "laravel/pint": "^1.25",
         "orchestra/testbench": "^11.1",
-        "larastan/larastan": "^3.0"
+        "larastan/larastan": "^3.0",
+        "pragmarx/google2fa": "^9.0"
     },
     "autoload": {
         "psr-4": {
@@ -52,7 +74,7 @@
             }
         },
         "branch-alias": {
-            "dev-main": "0.1.x-dev"
+            "dev-main": "0.2.x-dev"
         }
     },
     "config": {
@@ -80,5 +102,9 @@
             "phpunit.xml",
             "pint.json"
         ]
+    },
+    "suggest": {
+        "illuminate/notifications": "Delivers codes through any Laravel notification channel; the mail channel needs it.",
+        "illuminate/mail": "Needed by the mail channel."
     }
 }

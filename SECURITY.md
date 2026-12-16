@@ -6,12 +6,11 @@ Where this file is silent, the [laranail security policy](https://github.com/lar
 
 Please do not open a public issue for a security report.
 
-**Email `security@simtabi.com`.**
+**Preferred: GitHub private vulnerability reporting.** Use *Report a vulnerability* on this
+repository's [Security tab](https://github.com/laranail/otp/security/advisories/new). The report arrives
+attached to the repository, with a draft advisory and a CVE request path.
 
-> **GitHub private vulnerability reporting is not available here.** It is a public-repository
-> feature and this repository is private, so its Security tab offers no *Report a vulnerability*
-> button and the API answers `404`. If this repository is ever made public, enable private
-> vulnerability reporting and name it above the email address.
+**Otherwise, email `security@simtabi.com`.**
 
 Include a description of the issue, the affected version, and steps to reproduce.
 

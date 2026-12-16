@@ -10,7 +10,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create(table: 'otps', callback: function (Blueprint $table): void {
+        $connection = config(key: 'laranail.otp.connection');
+        $name = config()->string(key: 'laranail.otp.table', default: 'otps');
+
+        if (Schema::connection($connection)->hasTable(table: $name)) {
+            return;
+        }
+
+        Schema::connection($connection)->create(table: $name, callback: function (Blueprint $table): void {
             $table->id();
             $table->string(column: 'identifier')->index();
             $table->string(column: 'token');
@@ -21,6 +28,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists(table: 'otps');
+        Schema::connection(config(key: 'laranail.otp.connection'))->dropIfExists(table: config()->string(key: 'laranail.otp.table', default: 'otps'));
     }
 };

@@ -1,0 +1,17 @@
+# Limits
+
+Rate limits for sending and verifying, applied by the [manager](otp-manager.md) around every delivered code.
+
+| Limit | Stops | Settings |
+|---|---|---|
+| cooldown | a second code to the same destination too soon | `laranail.otp.limits.cooldown` |
+| send ceiling | too many codes to one destination per window | `send_max`, `send_window` |
+| verify lockout | too many wrong codes for one subject | `verify_max`, `verify_window` |
+
+A refusal throws `RateLimited` (with `kind` and `retryAfter`), renders as `429` with a `Retry-After` header and dispatches `CodeRateLimited`. A refused send does not replace the code the user already holds. Cache keys are keyed hashes, so no address or user id is stored.
+
+A check and its hit are separate cache operations, so two simultaneous requests can both pass by one: treat the verify limit as a ceiling, not an exact count. The per-code `max_attempts` still applies underneath. Settings, including turning one off with `0`, are in [Configuration](../configuration.md#limits). The `ValidOtp` rule answers a locked-out subject with the same message as a wrong code.
+
+---
+
+[← Docs index](../../README.md#documentation)
