@@ -2,7 +2,8 @@
  * laranail/otp: neutral defaults. Optional. Everything is a custom property, so a host
  * restyles by setting them, or skips this file and styles the data-otp-* hooks itself.
  */
-[data-otp-input] {
+[data-otp-input],
+[data-otp-alpine] {
   --otp-gap: 0.5rem;
   --otp-cell-size: 3rem;
   --otp-radius: 0.5rem;
