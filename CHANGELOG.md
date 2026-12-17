@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- More looks and behaviours for the input: `joined` and `keycap` themes, `fill` (cells stretch to the container), `placeholder` characters, a visible divider between groups (`separator`), `mask` with a `reveal` toggle, a `live` status line, disabled and read-only states, and a `gate` that keeps the form's submit button disabled until the code is complete. The `form` component forwards any input prop through `input`, and its resend button clears the field and refocuses it. Both the vanilla and Alpine engines support all of it.
 - Alphanumeric and other code shapes in the browser. Types `alpha` and `crockford` join `numeric` and `alphanumeric`; a `case` prop (`upper`, `lower`, `preserve`) converts letters as they are typed or pasted, upper by default for anything with letters. Crockford input folds O to 0 and I or L to 1 and drops U, as the server does.
 - Any length from 1, with cells that shrink to fit a narrow screen, so a nine-character code no longer overflows a phone.
 - `groups` on the segmented look leaves a wider gap between blocks of cells (`123  456`); cells carry `data-otp-group-end`.

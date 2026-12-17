@@ -23,6 +23,11 @@
  *   --otp-border        the whole border shorthand, if you prefer one value
  *   --otp-focus         the whole focus outline shorthand
  *
+ * Extras: `joined` (one divided box) and `keycap` (raised keys that drop in) themes; `fill` stretches the
+ * cells across the container; `placeholder` shows a muted character in empty cells; `groups` with a visible
+ * `separator` draws a divider (123 - 456); `mask` and `reveal` hide the code behind a toggle; `live` adds a
+ * status line; disabled and readonly fields dim and stop taking input.
+ *
  * Hooks, if you would rather write your own CSS: data-otp-theme, data-otp-size, data-otp-status
  * (idle, typing, complete, submitting, error), .otp-cell[data-filled], .otp-cell[data-otp-group-end].
  */
@@ -96,6 +101,53 @@
   margin-inline-end: calc(var(--otp-group-gap) - var(--otp-gap));
 }
 
+/* A slot only carries a divider beside its cell; it draws nothing and takes no space of its own. */
+.otp-slot { display: contents; }
+
+.otp-separator {
+  align-self: center;
+  flex: 0 0 auto;
+  inline-size: calc(var(--otp-group-gap) - var(--otp-gap));
+  margin-inline-end: calc(var(--otp-group-gap) - var(--otp-gap));
+  text-align: center;
+  opacity: 0.55;
+  font-size: var(--otp-font-size);
+}
+[data-otp-cells]:has(.otp-separator) .otp-cell[data-otp-group-end] { margin-inline-end: 0; }
+
+/* fill: the cells stretch to the container instead of stopping at --otp-cell-size. */
+[data-otp-fill] [data-otp-cells] { inline-size: 100%; }
+[data-otp-fill] .otp-cell { max-inline-size: none; }
+
+.otp-cell::placeholder,
+[data-otp-field]::placeholder { color: currentColor; opacity: 0.3; }
+
+.otp-cell:disabled,
+[data-otp-field]:disabled { opacity: 0.5; cursor: not-allowed; }
+.otp-cell:read-only:not(:disabled),
+[data-otp-field]:read-only:not(:disabled) { background: var(--otp-bg-filled); }
+
+.otp-status {
+  margin: 0.5rem 0 0;
+  font-size: 0.875em;
+  opacity: 0.8;
+}
+
+.otp-reveal {
+  display: block;
+  margin-block-start: 0.5rem;
+  padding: 0;
+  font: inherit;
+  font-size: 0.875em;
+  color: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.otp-reveal:focus-visible { outline: var(--otp-focus); outline-offset: 2px; }
+
 /* The one-field looks: single, masked and grouped. */
 [data-otp-variant='single'] [data-otp-field],
 [data-otp-variant='masked'] [data-otp-field],
@@ -136,6 +188,23 @@
   border-radius: 999px;
 }
 
+/* joined: one continuous box, divided. Only the outer corners are rounded. */
+[data-otp-theme='joined'] { --otp-gap: 0; }
+[data-otp-theme='joined'] .otp-slot + .otp-slot .otp-cell { margin-inline-start: calc(var(--otp-border-width) * -1); }
+[data-otp-theme='joined'] .otp-cell { border-radius: 0; }
+[data-otp-theme='joined'] .otp-slot:first-child .otp-cell { border-start-start-radius: var(--otp-radius); border-end-start-radius: var(--otp-radius); }
+[data-otp-theme='joined'] .otp-slot:last-child .otp-cell { border-start-end-radius: var(--otp-radius); border-end-end-radius: var(--otp-radius); }
+[data-otp-theme='joined'] .otp-cell:focus-visible,
+[data-otp-theme='joined'] .otp-cell[data-filled] { position: relative; z-index: 1; }
+
+/* keycap: a raised key with a thicker bottom edge; the character drops in as it lands. */
+[data-otp-theme='keycap'] .otp-cell {
+  background: linear-gradient(color-mix(in srgb, currentColor 3%, transparent), color-mix(in srgb, currentColor 9%, transparent));
+  border-block-end-width: 3px;
+  box-shadow: 0 1px 2px color-mix(in srgb, currentColor 18%, transparent);
+}
+[data-otp-theme='keycap'] .otp-cell[data-filled] { transform: translateY(1px); border-block-end-width: 2px; }
+
 /* States. A typed cell is marked, focus is a ring, and status colours the border. */
 .otp-cell[data-filled] {
   border-color: var(--otp-accent, currentColor);
@@ -155,6 +224,14 @@
 [data-otp-status='complete'] .otp-cell,
 [data-otp-status='complete'] [data-otp-field] {
   border-color: var(--otp-success);
+}
+
+/* A field that takes no input is never "complete" in green: it keeps the resting border. */
+[data-otp-status] .otp-cell:disabled,
+[data-otp-status] .otp-cell:read-only,
+[data-otp-status] [data-otp-field]:disabled,
+[data-otp-status] [data-otp-field]:read-only {
+  border-color: var(--otp-border-color);
 }
 
 [data-otp-status='submitting'] [data-otp-cells],
@@ -183,6 +260,13 @@
 
   [data-otp-status='error'] [data-otp-cells],
   [data-otp-status='error'] [data-otp-field] { animation: otp-shake 320ms ease-in-out 1; }
+
+  [data-otp-theme='keycap'] .otp-cell[data-filled] { animation: otp-drop 140ms ease-out 1; }
+
+  @keyframes otp-drop {
+    from { transform: translateY(-5px); opacity: 0.4; }
+    to { transform: translateY(1px); opacity: 1; }
+  }
 
   @keyframes otp-shake {
     20%, 60% { transform: translateX(-4px); }

@@ -33,6 +33,32 @@ export function typeTraits(type) {
   };
 }
 
+const DEFAULT_MESSAGES = {
+  idle: 'Waiting for a code.',
+  typing: ':count of :length entered.',
+  complete: 'Code complete.',
+  submitting: 'Checking the code…',
+  show: 'Show code',
+  hide: 'Hide code',
+};
+
+/** The line shown under a field that has `live` on: one message per status, `:count` and `:length` filled in. */
+export function statusMessage(status, state, messages = {}) {
+  const all = { ...DEFAULT_MESSAGES, ...messages };
+  if (status === 'error') return '';
+  const text = all[status] ?? '';
+  return text.replace(':count', String(state.cells.filter(Boolean).length)).replace(':length', String(state.length));
+}
+
+/**
+ * A submit button marked data-otp-submit stays disabled until the code is complete, so the form cannot be
+ * sent half-filled. Without JavaScript the button is simply enabled and the server validates.
+ */
+export function gateSubmit(form, status) {
+  const button = form?.querySelector('[data-otp-submit]');
+  if (button) button.disabled = status !== 'complete';
+}
+
 /** Upper-case is the default for anything with letters: the server compares upper-case. */
 export function defaultCase(type) {
   return type === 'numeric' ? 'preserve' : 'upper';
@@ -214,6 +240,10 @@ export function mountOtpInput(root, options = {}) {
     const form = field.form;
 
     const caseMode = root.dataset.otpCase ?? defaultCase(type);
+    const masked = variant === 'masked' || root.hasAttribute('data-otp-mask');
+    const divider = variant === 'segmented' && groups > 0 && separator.trim() !== '';
+    const statusLine = root.querySelector('[data-otp-status-text]');
+    const messages = root.dataset.otpMessages ? JSON.parse(root.dataset.otpMessages) : {};
     const controller = createOtpController({ length, type, case: caseMode, value: field.value });
     const bag = [];
     const traits = typeTraits(type);
@@ -237,6 +267,8 @@ export function mountOtpInput(root, options = {}) {
         if (field.value !== shown) field.value = shown;
       }
       root.dataset.otpStatus = controller.status;
+      if (statusLine) statusLine.textContent = statusMessage(controller.status, { cells: state, length }, messages);
+      if (form && root.hasAttribute('data-otp-gate')) gateSubmit(form, controller.status);
     };
 
     const focusCell = (index) => {
@@ -260,8 +292,11 @@ export function mountOtpInput(root, options = {}) {
       wrap.dataset.otpCells = '';
       cellList = Array.from({ length }, (_, i) => {
         const cell = doc.createElement('input');
-        cell.type = 'text';
+        cell.type = masked ? 'password' : 'text';
         cell.className = 'otp-cell';
+        if (field.placeholder) cell.placeholder = field.placeholder[0];
+        cell.disabled = field.disabled;
+        cell.readOnly = field.readOnly;
         cell.dataset.otpCell = '';
         cell.inputMode = field.inputMode || traits.inputmode;
         cell.enterKeyHint = form ? 'go' : 'done';
@@ -271,7 +306,18 @@ export function mountOtpInput(root, options = {}) {
         cell.setAttribute('aria-label', `${noun} ${i + 1} of ${length}`);
         cell.setAttribute('autocapitalize', traits.autocapitalize);
         cell.spellcheck = false;
-        wrap.appendChild(cell);
+        // The slot adds no box of its own (display: contents); it only lets a divider sit beside its cell.
+        const slot = doc.createElement('span');
+        slot.className = 'otp-slot';
+        slot.appendChild(cell);
+        if (divider && cell.hasAttribute('data-otp-group-end')) {
+          const mark = doc.createElement('span');
+          mark.className = 'otp-separator';
+          mark.setAttribute('aria-hidden', 'true');
+          mark.textContent = separator.trim();
+          slot.appendChild(mark);
+        }
+        wrap.appendChild(slot);
 
         listen(bag, cell, 'input', () => {
           const text = controller.clean(cell.value);
@@ -303,6 +349,25 @@ export function mountOtpInput(root, options = {}) {
       }
       listen(bag, field, 'input', () => { controller.setValue(field.value); sync(); });
     }
+
+    if (root.hasAttribute('data-otp-reveal') && masked) {
+      const toggle = doc.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'otp-reveal';
+      toggle.setAttribute('aria-pressed', 'false');
+      toggle.textContent = messages.show ?? DEFAULT_MESSAGES.show;
+      listen(bag, toggle, 'click', () => {
+        const show = toggle.getAttribute('aria-pressed') !== 'true';
+        toggle.setAttribute('aria-pressed', String(show));
+        toggle.textContent = show ? (messages.hide ?? DEFAULT_MESSAGES.hide) : (messages.show ?? DEFAULT_MESSAGES.show);
+        (variant === 'segmented' ? cellList : [field]).forEach((el) => { el.type = show ? 'text' : 'password'; });
+      });
+      (root.querySelector('[data-otp-error]') ?? field).before(toggle);
+      bag.push(() => toggle.remove());
+    }
+
+    // Asking for a new code starts over: the old digits are no longer the right ones.
+    if (form) listen(bag, form, 'otp:resend', () => { controller.reset(); sync(); focusCell(0); });
 
     if (form) listen(bag, win, 'pageshow', () => { if (controller.status === 'submitting') controller.reset(); });
 

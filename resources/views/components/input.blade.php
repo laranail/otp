@@ -17,6 +17,12 @@
     'hint' => null,
     'engine' => null,
     'case' => null,
+    'fill' => false,
+    'mask' => false,
+    'reveal' => false,
+    'live' => false,
+    'gate' => false,
+    'messages' => [],
     'size' => null,
     'theme' => null,
     'accent' => null,
@@ -62,8 +68,8 @@
         throw new InvalidArgumentException("Unknown OTP input size [{$size}]. Use sm, md or lg.");
     }
 
-    if (! in_array($theme, ['outline', 'filled', 'underline', 'pill'], true)) {
-        throw new InvalidArgumentException("Unknown OTP input theme [{$theme}]. Use outline, filled, underline or pill.");
+    if (! in_array($theme, ['outline', 'filled', 'underline', 'pill', 'joined', 'keycap'], true)) {
+        throw new InvalidArgumentException("Unknown OTP input theme [{$theme}]. Use outline, filled, underline, pill, joined or keycap.");
     }
 
     // A colour only: it is written into a style attribute, so anything that is not one is refused.
@@ -77,11 +83,21 @@
         throw new InvalidArgumentException("Unknown OTP engine [{$engine}]. Use vanilla or alpine.");
     }
 
+    // Status lines, and the labels of the reveal button. Pass `messages` to translate or reword any of them.
+    $messages = array_merge([
+        'idle'       => 'Waiting for a code.',
+        'typing'     => ':count of :length entered.',
+        'complete'   => 'Code complete.',
+        'submitting' => 'Checking the code…',
+        'show'       => 'Show code',
+        'hide'       => 'Hide code',
+    ], $messages);
+
     $id ??= 'otp-' . $name;
     $describedBy = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''));
 @endphp
 @if ($engine === 'alpine')
-<x-laranail-otp::input.alpine :name="$name" :id="$id" :length="$length" :type="$type" :case="$case" :size="$size" :theme="$theme" :accent="$accent" :variant="$variant" :value="$value" :label="$label" :error="$error" :hint="$hint" :groups="$groups" :separator="$separator" :autosubmit="$autosubmit" :autofocus="$autofocus" {{ $attributes }} />
+<x-laranail-otp::input.alpine :name="$name" :id="$id" :length="$length" :type="$type" :case="$case" :fill="$fill" :mask="$mask" :reveal="$reveal" :live="$live" :gate="$gate" :messages="$messages" :size="$size" :theme="$theme" :accent="$accent" :variant="$variant" :value="$value" :label="$label" :error="$error" :hint="$hint" :groups="$groups" :separator="$separator" :autosubmit="$autosubmit" :autofocus="$autofocus" {{ $attributes }} />
 @else
 <div {{ $attributes->merge(['class' => 'otp-input'])->only('class') }}
      role="group"
@@ -91,6 +107,11 @@
      data-otp-type="{{ $type }}"
      data-otp-length="{{ $length }}"
      data-otp-case="{{ $case }}"
+     @if ($fill) data-otp-fill @endif
+     @if ($mask) data-otp-mask @endif
+     @if ($reveal) data-otp-reveal @endif
+     @if ($gate) data-otp-gate @endif
+     @if ($live || $reveal) data-otp-messages="{{ json_encode($messages, JSON_UNESCAPED_UNICODE) }}" @endif
      data-otp-size="{{ $size }}"
      data-otp-theme="{{ $theme }}"
      style="--otp-length: {{ (int) $length }}@if ($accent); --otp-accent: {{ $accent }}@endif"
@@ -118,6 +139,9 @@
         @if ($error) aria-invalid="true" @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
         required>
+    @if ($live)
+        <p class="otp-status" aria-live="polite" data-otp-status-text>{{ $error ? '' : $messages['idle'] }}</p>
+    @endif
     <p id="{{ $id }}-error" class="otp-error" aria-live="polite" data-otp-error>@if ($error){{ $error }}@endif</p>
 </div>
 @endif

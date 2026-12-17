@@ -149,3 +149,24 @@ test('numeric keeps its case untouched and still refuses letters', async () => {
   assert.equal(defaultCase('numeric'), 'preserve');
   assert.equal(defaultCase('crockford'), 'upper');
 });
+
+import { statusMessage, gateSubmit } from '../../resources/assets/js/otp.js';
+
+test('statusMessage words each status, fills the counts and can be reworded', () => {
+  const state = { cells: ['1', '2', '', ''], length: 4 };
+  assert.equal(statusMessage('idle', state), 'Waiting for a code.');
+  assert.equal(statusMessage('typing', state), '2 of 4 entered.');
+  assert.equal(statusMessage('complete', state), 'Code complete.');
+  assert.equal(statusMessage('typing', state, { typing: ':count/:length' }), '2/4');
+  assert.equal(statusMessage('error', state), '');
+});
+
+test('gateSubmit enables the marked button only for a complete code', () => {
+  const button = { disabled: false };
+  const form = { querySelector: (sel) => (sel === '[data-otp-submit]' ? button : null) };
+  gateSubmit(form, 'typing');
+  assert.equal(button.disabled, true);
+  gateSubmit(form, 'complete');
+  assert.equal(button.disabled, false);
+  assert.doesNotThrow(() => gateSubmit(null, 'complete'));
+});

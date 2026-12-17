@@ -190,3 +190,41 @@ it('lets cells shrink and derives its colours from the page, so it needs no sett
         ->and($css)->toContain('prefers-color-scheme: dark')
         ->and($css)->toContain('forced-colors: active');
 });
+
+it('renders the placeholder, mask, reveal, status and fill options on both engines', function (string $engine): void {
+    $html = Blade::render(
+        '<x-laranail-otp::input name="code" :engine="$engine" fill mask reveal live gate placeholder="-" :groups="3" separator="–" />',
+        ['engine' => $engine],
+    );
+
+    expect($html)->toContain('data-otp-fill')
+        ->and($html)->toContain('data-otp-mask')
+        ->and($html)->toContain('otp-reveal')
+        ->and($html)->toContain('otp-status')
+        ->and($html)->toContain('Waiting for a code.');
+})->with(['vanilla', 'alpine']);
+
+it('offers the joined and keycap themes and rejects an unknown one', function (): void {
+    foreach (['joined', 'keycap'] as $theme) {
+        expect(Blade::render('<x-laranail-otp::input name="c" theme="' . $theme . '" />'))->toContain('data-otp-theme="' . $theme . '"');
+    }
+
+    expect(fn () => Blade::render('<x-laranail-otp::input name="c" theme="neon" />'))->toThrow(Throwable::class);
+});
+
+it('lets the form gate its submit button, show a status line and forward input props', function (): void {
+    $html = Blade::render('<x-laranail-otp::form action="/v" gate live :input="[\'theme\' => \'keycap\']" />');
+
+    expect($html)->toContain('data-otp-submit')
+        ->and($html)->toContain('data-otp-gate')
+        ->and($html)->toContain('otp-status')
+        ->and($html)->toContain('data-otp-theme="keycap"');
+});
+
+it('styles every theme, the divider, the keycap drop and the dimmed disabled state', function (): void {
+    $css = File::get(dirname(__DIR__, 2) . '/resources/assets/css/otp.css');
+
+    foreach (["[data-otp-theme='joined']", "[data-otp-theme='keycap']", '.otp-separator', '[data-otp-fill]', '.otp-reveal', '.otp-status', 'otp-drop', ':disabled'] as $needle) {
+        expect($css)->toContain($needle);
+    }
+});

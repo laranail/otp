@@ -6,12 +6,13 @@
  data-otp-length="6"
  data-otp-case="preserve"
  data-otp-size="md" data-otp-theme="outline" style="--otp-length: 6"
- x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022segmented\u0022,\u0022groups\u0022:0,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:true,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022,\u0022case\u0022:\u0022preserve\u0022}'))"
+ x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022segmented\u0022,\u0022groups\u0022:0,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:true,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022,\u0022case\u0022:\u0022preserve\u0022,\u0022mask\u0022:false,\u0022messages\u0022:{\u0022idle\u0022:\u0022Waiting for a code.\u0022,\u0022typing\u0022:\u0022:count of :length entered.\u0022,\u0022complete\u0022:\u0022Code complete.\u0022,\u0022submitting\u0022:\u0022Checking the code…\u0022,\u0022show\u0022:\u0022Show code\u0022,\u0022hide\u0022:\u0022Hide code\u0022},\u0022gate\u0022:false}'))"
  x-bind:data-otp-status="status">
 <label id="otp-code-label" for="otp-code" class="otp-label">Your code</label>
 <div class="otp-cells" data-otp-cells>
 <template x-for="(cell, i) in cells" x-bind:key="i">
-<input type="text" class="otp-cell" data-otp-cell spellcheck="false"
+<span class="otp-slot">
+<input x-bind:type="cellType()" class="otp-cell" data-otp-cell spellcheck="false" placeholder=""
  x-bind:autocapitalize="autocapitalize"
  x-bind:data-filled="cell !== '' ? '' : null"
  x-bind:data-otp-group-end="groupEnd(i) ? '' : null"
@@ -24,6 +25,8 @@
  x-on:paste="cellPaste($event)"
  x-on:keydown="cellKey(i, $event)"
  x-on:focus="$event.target.select()">
+<template x-if="divider && groupEnd(i)"><span class="otp-separator" aria-hidden="true" x-text="mark"></span></template>
+</span>
 </template>
 </div>
 <input type="text" id="otp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autocapitalize="off" spellcheck="false"

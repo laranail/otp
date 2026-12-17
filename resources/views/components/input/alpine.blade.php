@@ -5,12 +5,12 @@
     from the plugin in assets/js/otp.alpine.js. Without Alpine it is still a plain field that submits.
     Reached through `input` with engine="alpine"; call it directly only to skip that switch.
 --}}
-@props(['name' => 'code', 'id' => null, 'length' => 6, 'type' => 'numeric', 'case' => null, 'size' => null, 'theme' => null, 'accent' => null, 'variant' => 'segmented', 'value' => null, 'label' => null, 'error' => null, 'hint' => null, 'groups' => null, 'separator' => ' ', 'autosubmit' => false, 'autofocus' => false])
+@props(['name' => 'code', 'id' => null, 'length' => 6, 'type' => 'numeric', 'case' => null, 'fill' => false, 'mask' => false, 'reveal' => false, 'live' => false, 'gate' => false, 'messages' => [], 'size' => null, 'theme' => null, 'accent' => null, 'variant' => 'segmented', 'value' => null, 'label' => null, 'error' => null, 'hint' => null, 'groups' => null, 'separator' => ' ', 'autosubmit' => false, 'autofocus' => false])
 @php
     $id ??= 'otp-' . $name;
     $case ??= $type === 'numeric' ? 'preserve' : 'upper';
     $describedBy = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''));
-    $options = ['length' => (int) $length, 'type' => $type, 'variant' => $variant, 'groups' => (int) $groups, 'separator' => $separator, 'autosubmit' => (bool) $autosubmit, 'autofocus' => (bool) $autofocus, 'error' => (bool) $error, 'value' => (string) $value, 'case' => $case];
+    $options = ['length' => (int) $length, 'type' => $type, 'variant' => $variant, 'groups' => (int) $groups, 'separator' => $separator, 'autosubmit' => (bool) $autosubmit, 'autofocus' => (bool) $autofocus, 'error' => (bool) $error, 'value' => (string) $value, 'case' => $case, 'mask' => (bool) $mask, 'messages' => $messages, 'gate' => (bool) $gate];
 @endphp
 <div {{ $attributes->merge(['class' => 'otp-input'])->only('class') }}
      role="group"
@@ -20,6 +20,9 @@
      data-otp-type="{{ $type }}"
      data-otp-length="{{ $length }}"
      data-otp-case="{{ $case }}"
+     @if ($fill) data-otp-fill @endif
+     @if ($mask) data-otp-mask @endif
+     @if ($reveal) data-otp-reveal @endif
      @if ($size) data-otp-size="{{ $size }}" @endif
      @if ($theme) data-otp-theme="{{ $theme }}" @endif
      style="--otp-length: {{ (int) $length }}@if ($accent); --otp-accent: {{ $accent }}@endif"
@@ -35,7 +38,8 @@
     @if ($variant === 'segmented')
         <div class="otp-cells" data-otp-cells>
             <template x-for="(cell, i) in cells" x-bind:key="i">
-                <input type="text" class="otp-cell" data-otp-cell spellcheck="false"
+                <span class="otp-slot">
+                <input x-bind:type="cellType()" class="otp-cell" data-otp-cell spellcheck="false" placeholder="{{ $attributes->get('placeholder') ? mb_substr((string) $attributes->get('placeholder'), 0, 1) : '' }}"
                        x-bind:autocapitalize="autocapitalize"
                        x-bind:data-filled="cell !== '' ? '' : null"
                        x-bind:data-otp-group-end="groupEnd(i) ? '' : null"
@@ -47,7 +51,11 @@
                        x-on:input="cellInput(i, $event.target)"
                        x-on:paste="cellPaste($event)"
                        x-on:keydown="cellKey(i, $event)"
+                       @if ($attributes->has('disabled')) disabled @endif
+                       @if ($attributes->has('readonly')) readonly @endif
                        x-on:focus="$event.target.select()">
+                <template x-if="divider && groupEnd(i)"><span class="otp-separator" aria-hidden="true" x-text="mark"></span></template>
+                </span>
             </template>
         </div>
     @endif
@@ -68,11 +76,18 @@
             x-bind:value="value"
         @else
             x-bind:value="display"
+            x-bind:type="cellType()"
             x-on:input="fieldInput($event.target)"
         @endif
         @if ($autofocus) autofocus @endif
         @if ($error) aria-invalid="true" @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
         required>
+    @if ($reveal)
+        <button type="button" class="otp-reveal" x-show="masked" x-bind:aria-pressed="revealed ? 'true' : 'false'" x-on:click="revealed = !revealed" x-text="revealed ? hideLabel : showLabel"></button>
+    @endif
+    @if ($live)
+        <p class="otp-status" aria-live="polite" data-otp-status-text x-text="statusText"></p>
+    @endif
     <p id="{{ $id }}-error" class="otp-error" aria-live="polite" data-otp-error>@if ($error){{ $error }}@endif</p>
 </div>
