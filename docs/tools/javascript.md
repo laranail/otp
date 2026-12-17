@@ -50,7 +50,7 @@ the field is still a plain `<input>` that submits. Alpine's standard build evalu
 
 ## Without the markup
 
-`createOtpController({ length, type, value })` is the state machine with no DOM: `input`, `paste`, `backspace`, `clear`, `setValue`, `setStatus`, `reset`, `subscribe`. Status is `idle`, `typing`, `complete`, `submitting` or `error`.
+`createOtpController({ length, type, case, value })` (type is `numeric`, `alpha`, `alphanumeric` or `crockford`; case is `upper`, `lower` or `preserve`, upper for anything with letters) is the state machine with no DOM: `input`, `paste`, `backspace`, `clear`, `setValue`, `setStatus`, `reset`, `subscribe`. Status is `idle`, `typing`, `complete`, `submitting` or `error`.
 
 ## Tests
 

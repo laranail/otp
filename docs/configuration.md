@@ -163,6 +163,8 @@ any sign-in step.
 | Key | Env | Default | Meaning |
 |---|---|---|---|
 | `laranail.otp.ui.engine` | `OTP_ENGINE` | `vanilla` | which script drives the Blade input: `vanilla` (`otp.js`) or `alpine` (the plugin). A component's own `engine` prop wins |
+| `laranail.otp.ui.size` | `OTP_SIZE` | `md` | cell size of every input: `sm`, `md` or `lg`. A component's own `size` prop wins |
+| `laranail.otp.ui.theme` | `OTP_THEME` | `outline` | look of every input: `outline`, `filled`, `underline` or `pill`. A component's own `theme` prop wins |
 
 ## Choosing values
 

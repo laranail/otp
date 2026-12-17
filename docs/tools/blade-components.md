@@ -23,16 +23,69 @@ Headless components under the `laranail-otp` prefix (`<x-laranail-otp::input />`
 | Prop | Default | Meaning |
 |---|---|---|
 | `name`, `id` | `code`, `otp-{name}` | field name and id |
-| `length` | `6` | characters; also the `maxlength` |
-| `type` | `numeric` | `numeric` or `alphanumeric` (keyboard and accepted characters) |
+| `length` | `laranail.otp.length` | characters, any whole number from 1 (4, 6, 8, 9, 12…); also the `maxlength`. Follows the config unless set |
+| `type` | from `laranail.otp.characters` | `numeric`, `alpha` (letters), `alphanumeric` or `crockford` (base32 without I, L, O, U; O reads as 0, I and L as 1). Sets the keyboard and the accepted characters |
+| `case` | `upper` (`preserve` for `numeric`) | `upper`, `lower` or `preserve`: typed and pasted letters are converted as they go |
 | `variant` | `segmented` | `segmented` (one cell each), `single`, `masked` (a password field), `grouped` |
-| `groups`, `separator` | none, space | group size and separator for `grouped` |
+| `groups`, `separator` | none, space | group size and separator for `grouped`; on `segmented`, `groups` leaves a wider gap between blocks of cells (`3` gives `123  456`) |
+| `size` | `md` | `sm`, `md` or `lg` |
+| `theme` | `outline` | `outline`, `filled`, `underline`, `pill`, `joined` (one divided box) or `keycap` (raised keys that drop in) |
+| `fill` | off | Stretch the cells across the container instead of stopping at the cell size |
+| `placeholder` | none | A muted character shown in empty cells (`0`, `-`, `·`) |
+| `mask` | off | Hide typed characters (password fields); the value is untouched |
+| `reveal` | off | With `mask`, add a Show code / Hide code toggle |
+| `live` | off | Add a status line under the field: waiting, `2 of 6 entered`, complete |
+| `gate` | off | Keep the form's `data-otp-submit` button disabled until the code is complete |
+| `messages` | defaults | Reword or translate the status line and reveal labels (`idle`, `typing`, `complete`, `submitting`, `show`, `hide`) |
+| `disabled`, `readonly` | off | Dim the field and stop input, or show a fixed value |
+| `accent` | browser accent | a CSS colour for the focus ring and typed cells, such as `#7c3aed` |
 | `autosubmit` | off | submit the form when the code is complete |
 | `label`, `error`, `value` | none | label text, error message, prefilled value |
 | `hint` | none | help text, linked to the field with `aria-describedby` |
 | `engine` | `vanilla` | `vanilla` or `alpine`; see [the Alpine engine](javascript.md#the-alpine-engine) |
 
-An unknown `variant`, `type` or `engine` throws. The group is labelled by the label, the field points at the error with `aria-describedby`, the error sits in a polite live region, and the field carries `autocomplete="one-time-code"`.
+An unknown `variant`, `type`, `case`, `size`, `theme` or `engine`, or an `accent` that is not a CSS colour, throws. The group is labelled by the label, the field points at the error with `aria-describedby`, the error sits in a polite live region, and the field carries `autocomplete="one-time-code"`.
+
+## Recipes from the usual examples
+
+```blade
+{{-- Stripe style: two groups with a dash --}}
+<x-laranail-otp::input name="code" :groups="3" separator="–" />
+
+{{-- A PIN --}}
+<x-laranail-otp::input name="pin" :length="4" mask reveal />
+
+{{-- One divided box, full width, with a placeholder --}}
+<x-laranail-otp::input name="code" theme="joined" fill placeholder="0" />
+
+{{-- A whole verification form: status line, gated button, resend that clears the field --}}
+<x-laranail-otp::form action="/verify" resend="/resend" gate live :input="['groups' => 3, 'separator' => '–']" />
+```
+
+`resend` also clears the field and returns the focus to the first cell, so a retry does not lose the person's place.
+
+## Restyling with no effort
+
+The stylesheet inherits your text colour, font and dark mode, because every colour is derived from
+`currentColor`. Nothing needs setting for it to look right on a light page, a dark page or a coloured
+card. Cells shrink to fit a narrow screen, so a nine-character code never overflows a phone.
+
+Pick a look with props, or set it once for every input:
+
+```blade
+<x-laranail-otp::input theme="filled" size="lg" accent="#7c3aed" :length="8" type="alphanumeric" />
+```
+
+```dotenv
+OTP_THEME=underline
+OTP_SIZE=sm
+```
+
+To go further, set a custom property on any ancestor, such as `.auth-card { --otp-radius: 999px; --otp-gap: 1rem; }`.
+The full token list sits at the top of `otp.css`; the main ones are `--otp-accent`, `--otp-cell-size`,
+`--otp-font-size`, `--otp-gap`, `--otp-group-gap`, `--otp-radius`, `--otp-border-color`, `--otp-bg`,
+`--otp-error` and `--otp-success`. To write your own CSS instead, skip the file and style the hooks
+`data-otp-theme`, `data-otp-size`, `data-otp-status`, `.otp-cell[data-filled]` and `.otp-cell[data-otp-group-end]`.
 
 ## Extending
 

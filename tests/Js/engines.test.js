@@ -172,3 +172,48 @@ test('alpine: the markup is a plain field before the plugin runs', () => {
   assert.match(html, /<input[^>]*data-otp-field[^>]*name="code"|<input[^>]*name="code"[^>]*data-otp-field/);
   assert.doesNotMatch(html, /data-otp-input/);
 });
+
+const alnum = {
+  'a pasted mixed-case code is upper-cased across nine cells': async (ctx) => {
+    await paste(cells(ctx.root)[0], 'abc-123 xyz');
+  },
+  'symbols are refused and letters are upper-cased as they are typed': async (ctx) => {
+    const c = cells(ctx.root);
+    await typeInto(c[0], 'q');
+    await typeInto(c[1], '!');
+    await typeInto(c[1], 'z');
+  },
+  'delete clears the cell without moving': async (ctx) => {
+    const c = cells(ctx.root);
+    await typeInto(c[0], 'a');
+    await typeInto(c[1], 'b');
+    c[1].focus();
+    await key(c[1], 'Delete');
+  },
+};
+
+for (const [name, run] of Object.entries(alnum)) {
+  test(`both engines agree on a nine-character alphanumeric code: ${name}`, async () => {
+    const results = {};
+    for (const engine of ['vanilla', 'alpine']) {
+      const ctx = await mount(engine, 'alnum9');
+      await run(ctx);
+      results[engine] = { ...outcome(ctx), filled: cells(ctx.root).map((c) => c.hasAttribute('data-filled')) };
+    }
+    assert.deepEqual(results.alpine, results.vanilla);
+  });
+}
+
+for (const engine of ['vanilla', 'alpine']) {
+  test(`${engine}: nine alphanumeric cells, grouped in threes, labelled as characters`, async () => {
+    const { root, field } = await mount(engine, 'alnum9');
+    const c = cells(root);
+    assert.equal(c.length, 9);
+    assert.equal(c[0].getAttribute('aria-label'), 'character 1 of 9');
+    assert.equal(c[0].getAttribute('autocapitalize'), 'characters');
+    assert.deepEqual(c.map((cell) => cell.hasAttribute('data-otp-group-end')), [false, false, true, false, false, true, false, false, false]);
+    await paste(c[0], 'abc123xyz');
+    assert.equal(field.value, 'ABC123XYZ');
+    assert.equal(root.dataset.otpStatus, 'complete');
+  });
+}

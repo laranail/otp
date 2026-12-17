@@ -24,12 +24,16 @@ test('numeric accepts only digits and ignores the rest', () => {
   assert.equal(c.input('٣', 0), 0);
 });
 
-test('alphanumeric accepts letters and digits and keeps case', () => {
+test('alphanumeric accepts letters and digits and upper-cases them by default (0.4)', () => {
   const c = createOtpController({ length: 4, type: 'alphanumeric' });
   c.input('a', 0);
   c.input('B', 1);
   c.input('-', 2);
-  assert.equal(c.value, 'aB');
+  assert.equal(c.value, 'AB');
+  const keep = createOtpController({ length: 4, type: 'alphanumeric', case: 'preserve' });
+  keep.input('a', 0);
+  keep.input('B', 1);
+  assert.equal(keep.value, 'aB');
 });
 
 test('paste strips separators, truncates, replaces and reports the next cell', () => {
@@ -102,4 +106,67 @@ test('submitting is a status the caller sets and typing does not leave by accide
   c.input('3', 0);
   assert.equal(c.status, 'submitting');
   assert.equal(c.value, '12');
+});
+
+test('crockford folds O to 0 and I or L to 1, drops U, and upper-cases', async () => {
+  const { createOtpController } = await import('../../resources/assets/js/otp.js');
+  const c = createOtpController({ length: 8, type: 'crockford' });
+  c.paste('ab-1o ilu9');
+  assert.equal(c.value, 'AB10119');
+});
+
+test('alpha keeps letters only; the case option converts or preserves', async () => {
+  const { createOtpController } = await import('../../resources/assets/js/otp.js');
+  const a = createOtpController({ length: 6, type: 'alpha' });
+  a.paste('ab1cd2');
+  assert.equal(a.value, 'ABCD');
+  const lower = createOtpController({ length: 4, type: 'alphanumeric', case: 'lower' });
+  lower.paste('AB12');
+  assert.equal(lower.value, 'ab12');
+  const keep = createOtpController({ length: 4, type: 'alphanumeric', case: 'preserve' });
+  keep.paste('aB12');
+  assert.equal(keep.value, 'aB12');
+  assert.throws(() => createOtpController({ type: 'alpha', case: 'shout' }), /Unknown OTP case/);
+  assert.throws(() => createOtpController({ type: 'hex' }), /numeric, alpha, alphanumeric or crockford/);
+});
+
+test('any length from 1 works, including four and nine', async () => {
+  const { createOtpController } = await import('../../resources/assets/js/otp.js');
+  for (const length of [1, 4, 6, 8, 9, 12]) {
+    const c = createOtpController({ length, type: 'alphanumeric' });
+    c.paste('abcdefghijklmnop');
+    assert.equal(c.value.length, length);
+    assert.equal(c.status, 'complete');
+  }
+  assert.throws(() => createOtpController({ length: 0 }), RangeError);
+});
+
+test('numeric keeps its case untouched and still refuses letters', async () => {
+  const { createOtpController, defaultCase } = await import('../../resources/assets/js/otp.js');
+  const c = createOtpController({ length: 6 });
+  c.paste('12a3');
+  assert.equal(c.value, '123');
+  assert.equal(defaultCase('numeric'), 'preserve');
+  assert.equal(defaultCase('crockford'), 'upper');
+});
+
+import { statusMessage, gateSubmit } from '../../resources/assets/js/otp.js';
+
+test('statusMessage words each status, fills the counts and can be reworded', () => {
+  const state = { cells: ['1', '2', '', ''], length: 4 };
+  assert.equal(statusMessage('idle', state), 'Waiting for a code.');
+  assert.equal(statusMessage('typing', state), '2 of 4 entered.');
+  assert.equal(statusMessage('complete', state), 'Code complete.');
+  assert.equal(statusMessage('typing', state, { typing: ':count/:length' }), '2/4');
+  assert.equal(statusMessage('error', state), '');
+});
+
+test('gateSubmit enables the marked button only for a complete code', () => {
+  const button = { disabled: false };
+  const form = { querySelector: (sel) => (sel === '[data-otp-submit]' ? button : null) };
+  gateSubmit(form, 'typing');
+  assert.equal(button.disabled, true);
+  gateSubmit(form, 'complete');
+  assert.equal(button.disabled, false);
+  assert.doesNotThrow(() => gateSubmit(null, 'complete'));
 });
