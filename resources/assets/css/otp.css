@@ -40,6 +40,12 @@
 [data-otp-variant='single'] [data-otp-field],
 [data-otp-variant='masked'] [data-otp-field],
 [data-otp-variant='grouped'] [data-otp-field] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 14rem;
+  padding: 0.5rem 0.75rem;
+  border: var(--otp-border);
+  border-radius: var(--otp-radius);
   letter-spacing: 0.35em;
   font-variant-numeric: tabular-nums;
   text-align: center;

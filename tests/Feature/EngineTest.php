@@ -102,3 +102,19 @@ it('styles both engines: the custom properties reach every root hook a component
             ->and($selector)->toContain('[' . $hook . ']');
     }
 });
+
+it('draws a box around the single-field looks, so the field reads as an input', function (): void {
+    $css = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/assets/css/otp.css');
+    $rules = [];
+    preg_match_all('/([^{}]+)\{([^}]*)\}/', $css, $all, PREG_SET_ORDER);
+
+    foreach ($all as [, $selector, $body]) {
+        $rules[trim($selector)] = $body;
+    }
+
+    foreach (['grouped', 'single', 'masked'] as $look) {
+        $matching = array_filter($rules, static fn (string $body, string $selector): bool => str_contains($selector, "[data-otp-variant='{$look}'] [data-otp-field]") && str_contains($body, 'border:'), ARRAY_FILTER_USE_BOTH);
+
+        expect($matching)->not->toBeEmpty("no border rule for the {$look} look");
+    }
+});

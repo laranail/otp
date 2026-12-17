@@ -34,7 +34,14 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 async function mount(engine, name) {
   document.body.innerHTML = fixture(`${engine}-${name}`);
   const form = document.querySelector('form');
-  form.requestSubmit = () => { form.dataset.submitted = String(Number(form.dataset.submitted ?? 0) + 1); };
+  // A browser validates on requestSubmit: a `required` field that is still empty blocks the submit. Mimic
+  // that by recording the field's value at the moment of the call and refusing when it is empty.
+  form.requestSubmit = () => {
+    const field = form.querySelector('[data-otp-field]');
+    form.dataset.valueAtSubmit = field.value;
+    if (field.value === '') { form.dataset.blocked = 'true'; return; }
+    form.dataset.submitted = String(Number(form.dataset.submitted ?? 0) + 1);
+  };
   const root = document.querySelector(engine === 'vanilla' ? '[data-otp-input]' : '[data-otp-alpine]');
   const events = [];
   for (const type of ['otp:change', 'otp:complete', 'otp:error']) root.addEventListener(type, (e) => events.push(type));
@@ -70,6 +77,8 @@ const outcome = (ctx) => ({
   status: ctx.root.dataset.otpStatus,
   events: [...ctx.events],
   submitted: ctx.form.dataset.submitted ?? '0',
+  blocked: ctx.form.dataset.blocked ?? 'false',
+  valueAtSubmit: ctx.form.dataset.valueAtSubmit ?? '',
   cells: cells(ctx.root).map((c) => c.value),
   focus: cells(ctx.root).indexOf(document.activeElement),
 });
@@ -130,6 +139,8 @@ test('both engines agree: a complete code in an autosubmit form submits once and
     results[engine] = outcome(ctx);
   }
   assert.equal(results.vanilla.submitted, '1');
+  assert.equal(results.vanilla.blocked, 'false');
+  assert.equal(results.vanilla.valueAtSubmit, '123456');
   assert.equal(results.vanilla.field, '123456');
   assert.deepEqual(results.alpine, results.vanilla);
 });
