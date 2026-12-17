@@ -14,6 +14,7 @@
     'value' => null,
     'label' => null,
     'error' => null,
+    'hint' => null,
     'groups' => null,
     'separator' => ' ',
     'autosubmit' => false,
@@ -29,6 +30,7 @@
     }
 
     $id ??= 'otp-' . $name;
+    $describedBy = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''));
 @endphp
 <div {{ $attributes->merge(['class' => 'otp-input'])->only('class') }}
      role="group"
@@ -41,6 +43,9 @@
      @if ($autosubmit) data-otp-autosubmit @endif>
     @if ($label)
         <label id="{{ $id }}-label" for="{{ $id }}" class="otp-label">{{ $label }}</label>
+    @endif
+    @if ($hint)
+        <p id="{{ $id }}-hint" class="otp-hint">{{ $hint }}</p>
     @endif
     <input {{ $attributes->except('class')->merge([
             'type' => $variant === 'masked' ? 'password' : 'text',
@@ -55,7 +60,8 @@
         ]) }}
         data-otp-field
         @if ($autofocus) autofocus @endif
-        @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
+        @if ($error) aria-invalid="true" @endif
+        @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
         required>
     <p id="{{ $id }}-error" class="otp-error" aria-live="polite" data-otp-error>@if ($error){{ $error }}@endif</p>
 </div>
