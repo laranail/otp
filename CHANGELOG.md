@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-17
+
+### Fixed
+
+- The Alpine engine's auto-submit never fired for the segmented look. It called `requestSubmit()` before Alpine had written the code into the hidden `required` field, so the browser refused the submit and the form stayed in `submitting`. It now waits for Alpine's next tick. The browser tests now refuse a submit while the field is empty, as a browser does.
+- The grouped, single and masked looks had no box, so the field read as floating text. `otp.css` now gives them the same border, radius and padding variables as the segmented cells, and a test checks each look has a border rule.
+
+Both were found by running the preset's real confirm-password page in a browser.
+
 ## [0.3.1] - 2026-12-17
 
 ### Fixed
@@ -219,7 +228,8 @@ free to change; only the latest tag receives fixes.
 - Eloquent model and migration for stored codes.
 - Service provider registering the services and the facade.
 
-[Unreleased]: https://github.com/laranail/otp/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/laranail/otp/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/laranail/otp/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/laranail/otp/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/laranail/otp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/laranail/otp/compare/v0.1.1...v0.2.0

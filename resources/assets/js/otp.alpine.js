@@ -50,8 +50,12 @@ export default function otpAlpine(Alpine) {
           if (event === 'complete' && autosubmit && form) {
             controller.setStatus('submitting');
             this.sync();
-            if (typeof form.requestSubmit === 'function') form.requestSubmit();
-            else form.submit();
+            // Wait for Alpine to write the code into the field first: the field is `required`, and a browser
+            // refuses a submit while it is still empty, which would leave the form stuck in `submitting`.
+            this.$nextTick(() => {
+              if (typeof form.requestSubmit === 'function') form.requestSubmit();
+              else form.submit();
+            });
           }
         });
 
