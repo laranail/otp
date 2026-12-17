@@ -1,17 +1,72 @@
 /*
- * laranail/otp: neutral defaults. Optional. Everything is a custom property, so a host
- * restyles by setting them, or skips this file and styles the data-otp-* hooks itself.
+ * laranail/otp: the stylesheet. Optional, and built to need nothing from you.
+ *
+ * It inherits your text colour, font and dark mode: every colour below is derived from `currentColor`,
+ * so the field looks right on a light page, a dark page and a brand-coloured card with no setting at
+ * all. To change it, set a custom property on any ancestor (or on the field), or use the props:
+ *
+ *     <x-laranail-otp::input theme="filled" size="lg" accent="#7c3aed" />
+ *
+ * Tokens (all optional):
+ *   --otp-accent        focus ring and filled-cell colour       (default: the browser accent colour)
+ *   --otp-cell-size     the largest a cell grows                 (sm 2.5rem, md 3rem, lg 3.75rem)
+ *   --otp-font-size     character size                           (sm 1rem, md 1.25rem, lg 1.5rem)
+ *   --otp-gap           space between cells                      (0.5rem)
+ *   --otp-group-gap     space between groups of cells            (1rem)
+ *   --otp-radius        corner radius                            (0.5rem; the pill theme ignores it)
+ *   --otp-border-width  border thickness                         (1px)
+ *   --otp-border-color  resting border                           (40% of the text colour)
+ *   --otp-bg            resting background                       (transparent)
+ *   --otp-bg-filled     background of the filled theme / typed cells (6% of the text colour)
+ *   --otp-error         error colour                             (red, lighter in dark mode)
+ *   --otp-success       complete colour                          (green, lighter in dark mode)
+ *   --otp-border        the whole border shorthand, if you prefer one value
+ *   --otp-focus         the whole focus outline shorthand
+ *
+ * Hooks, if you would rather write your own CSS: data-otp-theme, data-otp-size, data-otp-status
+ * (idle, typing, complete, submitting, error), .otp-cell[data-filled], .otp-cell[data-otp-group-end].
  */
 [data-otp-input],
 [data-otp-alpine] {
   --otp-gap: 0.5rem;
+  --otp-group-gap: 1rem;
   --otp-cell-size: 3rem;
+  --otp-font-size: 1.25rem;
   --otp-radius: 0.5rem;
-  --otp-border: 1px solid currentColor;
-  --otp-focus: 2px solid Highlight;
-  --otp-error: #b00020;
+  --otp-border-width: 1px;
+  --otp-border-color: color-mix(in srgb, currentColor 40%, transparent);
+  --otp-bg: transparent;
+  --otp-bg-filled: color-mix(in srgb, currentColor 6%, transparent);
+  --otp-error: #c62828;
+  --otp-success: #2e7d32;
+  --otp-border: var(--otp-border-width) solid var(--otp-border-color);
+  --otp-focus: 2px solid var(--otp-accent, AccentColor);
 }
 
+@media (prefers-color-scheme: dark) {
+  [data-otp-input],
+  [data-otp-alpine] {
+    --otp-error: #ff8a80;
+    --otp-success: #81c784;
+  }
+}
+
+[data-otp-size='sm'] { --otp-cell-size: 2.5rem; --otp-font-size: 1rem; --otp-gap: 0.375rem; }
+[data-otp-size='lg'] { --otp-cell-size: 3.75rem; --otp-font-size: 1.5rem; --otp-gap: 0.625rem; }
+
+.otp-label {
+  display: block;
+  margin-block-end: 0.5rem;
+  font-weight: 600;
+}
+
+.otp-hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.875em;
+  opacity: 0.75;
+}
+
+/* Cells shrink to fit a narrow screen, so a nine-character code never overflows a phone. */
 [data-otp-cells] {
   display: flex;
   gap: var(--otp-gap);
@@ -21,40 +76,97 @@
 
 .otp-cell {
   box-sizing: border-box;
-  inline-size: var(--otp-cell-size);
-  block-size: var(--otp-cell-size);
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: var(--otp-cell-size);
+  aspect-ratio: 1 / 1.15;
   padding: 0;
   text-align: center;
   font: inherit;
+  font-size: var(--otp-font-size);
   font-variant-numeric: tabular-nums;
+  color: inherit;
+  caret-color: var(--otp-accent, AccentColor);
+  background: var(--otp-bg);
   border: var(--otp-border);
   border-radius: var(--otp-radius);
+}
+
+.otp-cell[data-otp-group-end] {
+  margin-inline-end: calc(var(--otp-group-gap) - var(--otp-gap));
+}
+
+/* The one-field looks: single, masked and grouped. */
+[data-otp-variant='single'] [data-otp-field],
+[data-otp-variant='masked'] [data-otp-field],
+[data-otp-variant='grouped'] [data-otp-field] {
+  box-sizing: border-box;
+  inline-size: min(100%, calc(var(--otp-length, 6) * 1.5ch + 3rem));
+  min-block-size: var(--otp-cell-size);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: var(--otp-font-size);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.35em;
+  text-align: center;
+  direction: ltr;
+  color: inherit;
+  caret-color: var(--otp-accent, AccentColor);
+  background: var(--otp-bg);
+  border: var(--otp-border);
+  border-radius: var(--otp-radius);
+}
+
+/* Themes. outline is the default above. */
+[data-otp-theme='filled'] {
+  --otp-bg: var(--otp-bg-filled);
+  --otp-border-color: transparent;
+}
+
+[data-otp-theme='underline'] {
+  --otp-radius: 0;
+}
+[data-otp-theme='underline'] .otp-cell,
+[data-otp-theme='underline'] [data-otp-field] {
+  border-width: 0 0 calc(var(--otp-border-width) * 2);
+}
+
+[data-otp-theme='pill'] .otp-cell,
+[data-otp-theme='pill'] [data-otp-field] {
+  border-radius: 999px;
+}
+
+/* States. A typed cell is marked, focus is a ring, and status colours the border. */
+.otp-cell[data-filled] {
+  border-color: var(--otp-accent, currentColor);
+}
+
+[data-otp-theme='filled'] .otp-cell[data-filled] {
+  background: color-mix(in srgb, var(--otp-accent, AccentColor) 14%, var(--otp-bg-filled));
 }
 
 .otp-cell:focus-visible,
 [data-otp-field]:focus-visible {
   outline: var(--otp-focus);
   outline-offset: 2px;
+  border-color: var(--otp-accent, AccentColor);
 }
 
-[data-otp-variant='single'] [data-otp-field],
-[data-otp-variant='masked'] [data-otp-field],
-[data-otp-variant='grouped'] [data-otp-field] {
-  box-sizing: border-box;
-  inline-size: 100%;
-  max-inline-size: 14rem;
-  padding: 0.5rem 0.75rem;
-  border: var(--otp-border);
-  border-radius: var(--otp-radius);
-  letter-spacing: 0.35em;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  direction: ltr;
+[data-otp-status='complete'] .otp-cell,
+[data-otp-status='complete'] [data-otp-field] {
+  border-color: var(--otp-success);
+}
+
+[data-otp-status='submitting'] [data-otp-cells],
+[data-otp-status='submitting'] [data-otp-field] {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 /* Error is shown by the message and the border, never by colour alone. */
 .otp-cell[aria-invalid='true'],
-[data-otp-field][aria-invalid='true'] {
+[data-otp-field][aria-invalid='true'],
+[data-otp-status='error'] .otp-cell {
   border-color: var(--otp-error);
   border-width: 2px;
 }
@@ -66,5 +178,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .otp-cell { transition: border-color 120ms ease; }
+  .otp-cell,
+  [data-otp-field] { transition: border-color 120ms ease, background-color 120ms ease; }
+
+  [data-otp-status='error'] [data-otp-cells],
+  [data-otp-status='error'] [data-otp-field] { animation: otp-shake 320ms ease-in-out 1; }
+
+  @keyframes otp-shake {
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+  }
+}
+
+@media (forced-colors: active) {
+  .otp-cell,
+  [data-otp-field] { border-color: ButtonText; }
+  .otp-cell:focus-visible,
+  [data-otp-field]:focus-visible { outline-color: Highlight; }
 }

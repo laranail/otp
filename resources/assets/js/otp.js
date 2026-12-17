@@ -11,24 +11,58 @@
 
 const TYPES = {
   numeric: /[^0-9]/g,
+  alpha: /[^A-Za-z]/g,
   alphanumeric: /[^A-Za-z0-9]/g,
+  // Crockford's base32 drops I, L, O and U; the ambiguous three are folded below before filtering.
+  crockford: /[^0-9A-HJKMNP-TV-Z]/gi,
 };
+
+const CASES = ['upper', 'lower', 'preserve'];
+
+/**
+ * What the keyboard and the screen reader need to know about a type. Both engines read it, so a
+ * type added above is described in one place.
+ */
+export function typeTraits(type) {
+  if (!(type in TYPES)) throw new TypeError(`Unknown OTP type "${type}". Use numeric, alpha, alphanumeric or crockford.`);
+  const numeric = type === 'numeric';
+  return {
+    inputmode: numeric ? 'numeric' : 'text',
+    noun: numeric ? 'digit' : type === 'alpha' ? 'letter' : 'character',
+    autocapitalize: numeric ? 'off' : 'characters',
+  };
+}
+
+/** Upper-case is the default for anything with letters: the server compares upper-case. */
+export function defaultCase(type) {
+  return type === 'numeric' ? 'preserve' : 'upper';
+}
 
 const STATUSES = ['idle', 'typing', 'complete', 'submitting', 'error'];
 
-export function createOtpController({ length = 6, type = 'numeric', value = '' } = {}) {
+export function createOtpController({ length = 6, type = 'numeric', value = '', case: caseMode = defaultCase(type) } = {}) {
   if (!Number.isInteger(length) || length < 1) {
     throw new RangeError(`OTP length must be a positive integer, got ${length}.`);
   }
   if (!(type in TYPES)) {
-    throw new TypeError(`Unknown OTP type "${type}". Use numeric or alphanumeric.`);
+    throw new TypeError(`Unknown OTP type "${type}". Use numeric, alpha, alphanumeric or crockford.`);
+  }
+  if (!CASES.includes(caseMode)) {
+    throw new TypeError(`Unknown OTP case "${caseMode}". Use upper, lower or preserve.`);
   }
 
   const cells = Array.from({ length }, () => '');
   const listeners = new Set();
   let status = 'idle';
 
-  const clean = (text) => String(text).replace(/[\s-]+/g, '').replace(TYPES[type], '');
+  const clean = (text) => {
+    let out = String(text).replace(/[\s-]+/g, '');
+    if (type === 'crockford') out = out.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1');
+    out = out.replace(TYPES[type], '');
+    if (caseMode === 'upper') out = out.toUpperCase();
+    else if (caseMode === 'lower') out = out.toLowerCase();
+    return out;
+  };
   const joined = () => cells.join('');
   const last = (index) => Math.min(index, length - 1);
 
@@ -38,7 +72,7 @@ export function createOtpController({ length = 6, type = 'numeric', value = '' }
   };
 
   function snapshot() {
-    return { value: joined(), cells: [...cells], status, length, type };
+    return { value: joined(), cells: [...cells], status, length, type, case: caseMode };
   }
 
   function settle(before) {
@@ -66,6 +100,7 @@ export function createOtpController({ length = 6, type = 'numeric', value = '' }
     get status() { return status; },
     get length() { return length; },
     get type() { return type; },
+    get case() { return caseMode; },
 
     input(char, index) {
       const next = mutate(() => {
@@ -178,9 +213,11 @@ export function mountOtpInput(root, options = {}) {
     const errorText = root.querySelector('[data-otp-error]')?.textContent.trim() ?? '';
     const form = field.form;
 
-    const controller = createOtpController({ length, type, value: field.value });
+    const caseMode = root.dataset.otpCase ?? defaultCase(type);
+    const controller = createOtpController({ length, type, case: caseMode, value: field.value });
     const bag = [];
-    const noun = type === 'numeric' ? 'digit' : 'character';
+    const traits = typeTraits(type);
+    const noun = traits.noun;
     let cellList = [];
     let wrap = null;
 
@@ -190,6 +227,7 @@ export function mountOtpInput(root, options = {}) {
       if (variant === 'segmented') {
         cellList.forEach((cell, i) => {
           cell.value = state[i];
+          cell.toggleAttribute('data-filled', state[i] !== '');
           if (controller.status === 'error') cell.setAttribute('aria-invalid', 'true');
           else cell.removeAttribute('aria-invalid');
         });
@@ -225,10 +263,13 @@ export function mountOtpInput(root, options = {}) {
         cell.type = 'text';
         cell.className = 'otp-cell';
         cell.dataset.otpCell = '';
-        cell.inputMode = field.inputMode || (type === 'numeric' ? 'numeric' : 'text');
+        cell.inputMode = field.inputMode || traits.inputmode;
+        cell.enterKeyHint = form ? 'go' : 'done';
+        // A group boundary gets a wider gap in the stylesheet (123 456 as two blocks of cells).
+        if (groups && (i + 1) % groups === 0 && i + 1 < length) cell.dataset.otpGroupEnd = '';
         cell.autocomplete = i === 0 ? 'one-time-code' : 'off';
         cell.setAttribute('aria-label', `${noun} ${i + 1} of ${length}`);
-        cell.setAttribute('autocapitalize', 'off');
+        cell.setAttribute('autocapitalize', traits.autocapitalize);
         cell.spellcheck = false;
         wrap.appendChild(cell);
 
@@ -246,6 +287,7 @@ export function mountOtpInput(root, options = {}) {
         });
         listen(bag, cell, 'keydown', (e) => {
           if (e.key === 'Backspace') { e.preventDefault(); focusCell(controller.backspace(i)); sync(); }
+          else if (e.key === 'Delete') { e.preventDefault(); controller.clear(i); sync(); }
           else if (e.key === 'ArrowLeft') { e.preventDefault(); focusCell(Math.max(i - 1, 0)); }
           else if (e.key === 'ArrowRight') { e.preventDefault(); focusCell(Math.min(i + 1, length - 1)); }
           else if (e.key === 'Home') { e.preventDefault(); focusCell(0); }

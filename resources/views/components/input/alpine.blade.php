@@ -5,11 +5,12 @@
     from the plugin in assets/js/otp.alpine.js. Without Alpine it is still a plain field that submits.
     Reached through `input` with engine="alpine"; call it directly only to skip that switch.
 --}}
-@props(['name' => 'code', 'id' => null, 'length' => 6, 'type' => 'numeric', 'variant' => 'segmented', 'value' => null, 'label' => null, 'error' => null, 'hint' => null, 'groups' => null, 'separator' => ' ', 'autosubmit' => false, 'autofocus' => false])
+@props(['name' => 'code', 'id' => null, 'length' => 6, 'type' => 'numeric', 'case' => null, 'size' => null, 'theme' => null, 'accent' => null, 'variant' => 'segmented', 'value' => null, 'label' => null, 'error' => null, 'hint' => null, 'groups' => null, 'separator' => ' ', 'autosubmit' => false, 'autofocus' => false])
 @php
     $id ??= 'otp-' . $name;
+    $case ??= $type === 'numeric' ? 'preserve' : 'upper';
     $describedBy = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''));
-    $options = ['length' => (int) $length, 'type' => $type, 'variant' => $variant, 'groups' => (int) $groups, 'separator' => $separator, 'autosubmit' => (bool) $autosubmit, 'autofocus' => (bool) $autofocus, 'error' => (bool) $error, 'value' => (string) $value];
+    $options = ['length' => (int) $length, 'type' => $type, 'variant' => $variant, 'groups' => (int) $groups, 'separator' => $separator, 'autosubmit' => (bool) $autosubmit, 'autofocus' => (bool) $autofocus, 'error' => (bool) $error, 'value' => (string) $value, 'case' => $case];
 @endphp
 <div {{ $attributes->merge(['class' => 'otp-input'])->only('class') }}
      role="group"
@@ -18,6 +19,10 @@
      data-otp-variant="{{ $variant }}"
      data-otp-type="{{ $type }}"
      data-otp-length="{{ $length }}"
+     data-otp-case="{{ $case }}"
+     @if ($size) data-otp-size="{{ $size }}" @endif
+     @if ($theme) data-otp-theme="{{ $theme }}" @endif
+     style="--otp-length: {{ (int) $length }}@if ($accent); --otp-accent: {{ $accent }}@endif"
      @if ($groups) data-otp-groups="{{ $groups }}" data-otp-separator="{{ $separator }}" @endif
      x-data="laranailOtp({{ Illuminate\Support\Js::from($options) }})"
      x-bind:data-otp-status="status">
@@ -30,7 +35,10 @@
     @if ($variant === 'segmented')
         <div class="otp-cells" data-otp-cells>
             <template x-for="(cell, i) in cells" x-bind:key="i">
-                <input type="text" class="otp-cell" data-otp-cell autocapitalize="off" spellcheck="false"
+                <input type="text" class="otp-cell" data-otp-cell spellcheck="false"
+                       x-bind:autocapitalize="autocapitalize"
+                       x-bind:data-filled="cell !== '' ? '' : null"
+                       x-bind:data-otp-group-end="groupEnd(i) ? '' : null"
                        x-bind:inputmode="inputmode"
                        x-bind:autocomplete="i === 0 ? 'one-time-code' : 'off'"
                        x-bind:aria-label="noun + ' ' + (i + 1) + ' of ' + length"
@@ -51,7 +59,7 @@
             'inputmode' => $type === 'numeric' ? 'numeric' : 'text',
             'autocomplete' => 'one-time-code',
             'maxlength' => $length,
-            'autocapitalize' => 'off',
+            'autocapitalize' => $type === 'numeric' ? 'off' : 'characters',
             'spellcheck' => 'false',
         ]) }}
         data-otp-field

@@ -9,7 +9,7 @@
  * and drives the same `createOtpController` as otp.js, so paste, grouping, autosubmit and the events
  * (otp:change, otp:complete, otp:error on the component root) match the vanilla engine step for step.
  */
-import { createOtpController, formatGroups } from './otp.js';
+import { createOtpController, formatGroups, typeTraits, defaultCase } from './otp.js';
 
 export default function otpAlpine(Alpine) {
   Alpine.data('laranailOtp', (options = {}) => {
@@ -23,10 +23,12 @@ export default function otpAlpine(Alpine) {
       autofocus = false,
       error = false,
       value = '',
+      case: caseMode = defaultCase(type),
     } = options;
+    const traits = typeTraits(type);
 
     // Kept outside the reactive object: the controller is plain state with its own subscribers.
-    const controller = createOtpController({ length, type, value });
+    const controller = createOtpController({ length, type, value, case: caseMode });
     let abort = null;
 
     return {
@@ -36,8 +38,12 @@ export default function otpAlpine(Alpine) {
       value: controller.value,
       display: variant === 'grouped' ? formatGroups(controller.value, groups, separator) : controller.value,
       status: controller.status,
-      inputmode: type === 'numeric' ? 'numeric' : 'text',
-      noun: type === 'numeric' ? 'digit' : 'character',
+      inputmode: traits.inputmode,
+      noun: traits.noun,
+      autocapitalize: traits.autocapitalize,
+      groupEnd(index) {
+        return groups > 0 && (index + 1) % groups === 0 && index + 1 < length;
+      },
 
       init() {
         const root = this.$root;
@@ -133,6 +139,11 @@ export default function otpAlpine(Alpine) {
           this.sync();
           this.syncCells();
           this.focusCell(next);
+        } else if (event.key === 'Delete') {
+          event.preventDefault();
+          controller.clear(index);
+          this.sync();
+          this.syncCells();
         } else if (event.key === 'ArrowLeft') {
           event.preventDefault();
           this.focusCell(Math.max(index - 1, 0));

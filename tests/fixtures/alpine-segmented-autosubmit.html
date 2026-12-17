@@ -4,12 +4,17 @@
  data-otp-variant="segmented"
  data-otp-type="numeric"
  data-otp-length="6"
- x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022segmented\u0022,\u0022groups\u0022:0,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:true,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022}'))"
+ data-otp-case="preserve"
+ data-otp-size="md" data-otp-theme="outline" style="--otp-length: 6"
+ x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022segmented\u0022,\u0022groups\u0022:0,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:true,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022,\u0022case\u0022:\u0022preserve\u0022}'))"
  x-bind:data-otp-status="status">
 <label id="otp-code-label" for="otp-code" class="otp-label">Your code</label>
 <div class="otp-cells" data-otp-cells>
 <template x-for="(cell, i) in cells" x-bind:key="i">
-<input type="text" class="otp-cell" data-otp-cell autocapitalize="off" spellcheck="false"
+<input type="text" class="otp-cell" data-otp-cell spellcheck="false"
+ x-bind:autocapitalize="autocapitalize"
+ x-bind:data-filled="cell !== '' ? '' : null"
+ x-bind:data-otp-group-end="groupEnd(i) ? '' : null"
  x-bind:inputmode="inputmode"
  x-bind:autocomplete="i === 0 ? 'one-time-code' : 'off'"
  x-bind:aria-label="noun + ' ' + (i + 1) + ' of ' + length"

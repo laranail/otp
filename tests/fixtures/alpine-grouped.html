@@ -4,7 +4,9 @@
  data-otp-variant="grouped"
  data-otp-type="numeric"
  data-otp-length="6"
- data-otp-groups="3" data-otp-separator=" " x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022grouped\u0022,\u0022groups\u0022:3,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:false,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022}'))"
+ data-otp-case="preserve"
+ data-otp-size="md" data-otp-theme="outline" style="--otp-length: 6"
+ data-otp-groups="3" data-otp-separator=" " x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022grouped\u0022,\u0022groups\u0022:3,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:false,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022,\u0022case\u0022:\u0022preserve\u0022}'))"
  x-bind:data-otp-status="status">
 <label id="otp-code-label" for="otp-code" class="otp-label">Your code</label>
 <input type="text" id="otp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autocapitalize="off" spellcheck="false"

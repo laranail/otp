@@ -2,6 +2,16 @@
 
 What changes between releases, and what stays working.
 
+## From 0.3 to 0.4
+
+Mostly additive. Republish the assets (`php artisan vendor:publish --tag=laranail::otp-assets --force`) to get the new stylesheet and scripts. Three things behave differently:
+
+1. **Letters are upper-cased as they are typed or pasted** for `alpha`, `alphanumeric` and `crockford`, because the server compares upper-case. Pass `case="preserve"` to keep the old behaviour. Numeric inputs are unchanged.
+2. **`input` follows the config.** With no `length` or `type` prop it now reads `laranail.otp.length` and `laranail.otp.characters`, so an application issuing eight-character alphanumeric codes gets a matching field without props. Before, it was always six digits unless told otherwise. Pass `length` and `type` to pin them.
+3. **The stylesheet is rebuilt** on `currentColor`, so it follows light and dark pages by itself. The 0.3 tokens `--otp-gap`, `--otp-cell-size`, `--otp-radius`, `--otp-border`, `--otp-focus` and `--otp-error` still work. Cells now shrink to fit instead of overflowing.
+
+New: `type="alpha"` and `type="crockford"`, `case`, `size`, `theme` (`outline`, `filled`, `underline`, `pill`) and `accent` props, `groups` on the segmented look, `laranail.otp.ui.size` and `laranail.otp.ui.theme` (`OTP_SIZE`, `OTP_THEME`), and a `Delete` key in the segmented look. If you published the config, add the two `ui` keys from the new `config/otp.php`.
+
 ## From 0.2 to 0.3
 
 Additive: nothing in 0.2 changes. 0.3 adds the look components (`input.grouped`, `.segmented`, `.single`, `.masked`), `field`, `styles`, `scripts`, an Alpine engine and its plugin (`otp.alpine.js`), and `laranail.otp.ui.engine` (`OTP_ENGINE`, default `vanilla`). Republish the assets to get the plugin: `php artisan vendor:publish --tag=laranail::otp-assets --force`. If you published the config, add the `ui` section from the new `config/otp.php`; without it the engine defaults to `vanilla`.

@@ -194,9 +194,13 @@ return [
     | Which script drives the Blade input components. 'vanilla' uses the dependency-free
     | otp.js module; 'alpine' renders Alpine directives for an application that already
     | runs Alpine and registers the plugin. A component's own `engine` prop wins.
+    | `size` (sm, md, lg) and `theme` (outline, filled, underline, pill) set the look of every
+    | input; each can also be given as a prop on one component.
     |
     */
     'ui' => [
         'engine' => env(key: 'OTP_ENGINE', default: 'vanilla'),
+        'size'   => env(key: 'OTP_SIZE', default: 'md'),
+        'theme'  => env(key: 'OTP_THEME', default: 'outline'),
     ],
 ];

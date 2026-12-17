@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+### Added
+
+- Alphanumeric and other code shapes in the browser. Types `alpha` and `crockford` join `numeric` and `alphanumeric`; a `case` prop (`upper`, `lower`, `preserve`) converts letters as they are typed or pasted, upper by default for anything with letters. Crockford input folds O to 0 and I or L to 1 and drops U, as the server does.
+- Any length from 1, with cells that shrink to fit a narrow screen, so a nine-character code no longer overflows a phone.
+- `groups` on the segmented look leaves a wider gap between blocks of cells (`123  456`); cells carry `data-otp-group-end`.
+- Restyling with no effort: `size` (`sm`, `md`, `lg`), `theme` (`outline`, `filled`, `underline`, `pill`) and `accent` props, and `laranail.otp.ui.size` and `laranail.otp.ui.theme` (`OTP_SIZE`, `OTP_THEME`). `otp.css` is rebuilt on `currentColor`, so it follows light and dark pages without a setting, and adds filled-cell, complete, submitting and error states, a reduced-motion-safe error shake, and forced-colours support. A full token list sits at the top of the file.
+- A `Delete` key in the segmented look (both engines), `data-filled` on typed cells, mobile keyboards that capitalise for letter codes, and an `enterkeyhint` on cells.
+- `typeTraits` and `defaultCase` exports from `otp.js`, shared by both engines.
+
+### Changed
+
+- `input` takes its `length` and `type` from `laranail.otp.length` and `laranail.otp.characters` when the props are not given, so a field matches the codes the package issues. It was six digits unless told otherwise.
+- Letters are upper-cased as they are entered (`case="preserve"` restores the old behaviour).
+- An unknown `type` error now lists all four types.
+
+See [upgrading](docs/upgrading.md) for the three behaviour changes.
+
 ## [0.3.2] - 2026-12-17
 
 ### Fixed
@@ -228,7 +247,8 @@ free to change; only the latest tag receives fixes.
 - Eloquent model and migration for stored codes.
 - Service provider registering the services and the facade.
 
-[Unreleased]: https://github.com/laranail/otp/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/laranail/otp/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/laranail/otp/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/laranail/otp/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/laranail/otp/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/laranail/otp/compare/v0.2.0...v0.3.0
