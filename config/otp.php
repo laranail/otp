@@ -185,4 +185,18 @@ return [
         'table'    => env(key: 'OTP_RECOVERY_TABLE', default: 'otp_recovery_codes'),
         'migrate'  => env(key: 'OTP_RECOVERY_MIGRATE', default: true),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Browser Engine
+    |--------------------------------------------------------------------------
+    |
+    | Which script drives the Blade input components. 'vanilla' uses the dependency-free
+    | otp.js module; 'alpine' renders Alpine directives for an application that already
+    | runs Alpine and registers the plugin. A component's own `engine` prop wins.
+    |
+    */
+    'ui' => [
+        'engine' => env(key: 'OTP_ENGINE', default: 'vanilla'),
+    ],
 ];

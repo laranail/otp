@@ -158,6 +158,12 @@ two requests with the same code cannot both pass. Typed codes are read without h
 in either case, with `O`, `I` and `L` read as `0`, `1` and `1`. Throttle attempts at the edge as for
 any sign-in step.
 
+## Browser engine
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `laranail.otp.ui.engine` | `OTP_ENGINE` | `vanilla` | which script drives the Blade input: `vanilla` (`otp.js`) or `alpine` (the plugin). A component's own `engine` prop wins |
+
 ## Choosing values
 
 - **Keyspace.** Six digits is a million codes. With five attempts per code, a guesser has about a

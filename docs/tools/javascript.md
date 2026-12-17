@@ -1,6 +1,6 @@
 # JavaScript module
 
-`otp.js` is a dependency-free ES module that enhances the Blade components in place. Without it every form still submits.
+`otp.js` is a dependency-free ES module (the Alpine plugin, `otp.alpine.js`, is a second file beside it) that enhances the Blade components in place. Without it every form still submits.
 
 ```html
 <link rel="stylesheet" href="/vendor/laranail/otp/css/otp.css">
@@ -28,6 +28,25 @@ input.destroy();   // removes the cells, listeners and any pending WebOTP reques
 ## Events
 
 Dispatched on the mounted element and bubbling: `otp:change`, `otp:complete`, `otp:error` (detail `{ value, status }`) and `otp:resend`. Alpine, Livewire and plain scripts can listen.
+
+## The Alpine engine
+
+For an application that already runs Alpine, `<x-laranail-otp::input engine="alpine">` (or
+`OTP_ENGINE=alpine`) renders directives instead of `data-otp-input`, so `otp.js` never mounts it. Alpine is
+supplied by the application and the plugin registers `laranailOtp`:
+
+```js
+import Alpine from 'alpinejs';
+import otpAlpine from '/vendor/laranail/otp/js/otp.alpine.js';
+
+Alpine.plugin(otpAlpine);
+Alpine.start();
+```
+
+It drives the same controller as `otp.js`, so paste, grouping, auto-submit and the `otp:*` events behave the
+same; the browser tests run each scenario through both engines and require identical results. Without Alpine
+the field is still a plain `<input>` that submits. Alpine's standard build evaluates directives with
+`Function`, so a policy that forbids `unsafe-eval` needs Alpine's CSP build; the vanilla engine needs neither.
 
 ## Without the markup
 

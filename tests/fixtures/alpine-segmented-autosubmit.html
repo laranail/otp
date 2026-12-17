@@ -1,0 +1,31 @@
+<form action="/verify" method="post"><div class="otp-input"
+ role="group"
+ aria-labelledby="otp-code-label" data-otp-alpine
+ data-otp-variant="segmented"
+ data-otp-type="numeric"
+ data-otp-length="6"
+ x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022segmented\u0022,\u0022groups\u0022:0,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:true,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022}'))"
+ x-bind:data-otp-status="status">
+<label id="otp-code-label" for="otp-code" class="otp-label">Your code</label>
+<div class="otp-cells" data-otp-cells>
+<template x-for="(cell, i) in cells" x-bind:key="i">
+<input type="text" class="otp-cell" data-otp-cell autocapitalize="off" spellcheck="false"
+ x-bind:inputmode="inputmode"
+ x-bind:autocomplete="i === 0 ? 'one-time-code' : 'off'"
+ x-bind:aria-label="noun + ' ' + (i + 1) + ' of ' + length"
+ x-bind:aria-invalid="status === 'error' ? 'true' : null"
+ x-bind:value="cell"
+ x-on:input="cellInput(i, $event.target)"
+ x-on:paste="cellPaste($event)"
+ x-on:keydown="cellKey(i, $event)"
+ x-on:focus="$event.target.select()">
+</template>
+</div>
+<input type="text" id="otp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autocapitalize="off" spellcheck="false"
+ data-otp-field
+ x-bind:hidden="true"
+ x-bind:value="value"
+ required>
+<p id="otp-code-error" class="otp-error" aria-live="polite" data-otp-error></p>
+</div>
+</form>

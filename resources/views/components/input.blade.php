@@ -15,6 +15,7 @@
     'label' => null,
     'error' => null,
     'hint' => null,
+    'engine' => null,
     'groups' => null,
     'separator' => ' ',
     'autosubmit' => false,
@@ -29,9 +30,18 @@
         throw new InvalidArgumentException("Unknown OTP input type [{$type}]. Use numeric or alphanumeric.");
     }
 
+    $engine ??= config('laranail.otp.ui.engine', 'vanilla');
+
+    if (! in_array($engine, ['vanilla', 'alpine'], true)) {
+        throw new InvalidArgumentException("Unknown OTP engine [{$engine}]. Use vanilla or alpine.");
+    }
+
     $id ??= 'otp-' . $name;
     $describedBy = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''));
 @endphp
+@if ($engine === 'alpine')
+<x-laranail-otp::input.alpine :name="$name" :id="$id" :length="$length" :type="$type" :variant="$variant" :value="$value" :label="$label" :error="$error" :hint="$hint" :groups="$groups" :separator="$separator" :autosubmit="$autosubmit" :autofocus="$autofocus" {{ $attributes }} />
+@else
 <div {{ $attributes->merge(['class' => 'otp-input'])->only('class') }}
      role="group"
      @if ($label) aria-labelledby="{{ $id }}-label" @endif
@@ -65,3 +75,4 @@
         required>
     <p id="{{ $id }}-error" class="otp-error" aria-live="polite" data-otp-error>@if ($error){{ $error }}@endif</p>
 </div>
+@endif

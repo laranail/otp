@@ -1,0 +1,17 @@
+<form action="/verify" method="post"><div class="otp-input"
+ role="group"
+ aria-labelledby="otp-code-label" data-otp-alpine
+ data-otp-variant="single"
+ data-otp-type="numeric"
+ data-otp-length="6"
+ x-data="laranailOtp(JSON.parse('{\u0022length\u0022:6,\u0022type\u0022:\u0022numeric\u0022,\u0022variant\u0022:\u0022single\u0022,\u0022groups\u0022:0,\u0022separator\u0022:\u0022 \u0022,\u0022autosubmit\u0022:false,\u0022autofocus\u0022:false,\u0022error\u0022:false,\u0022value\u0022:\u0022\u0022}'))"
+ x-bind:data-otp-status="status">
+<label id="otp-code-label" for="otp-code" class="otp-label">Your code</label>
+<input type="text" id="otp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autocapitalize="off" spellcheck="false"
+ data-otp-field
+ x-bind:value="display"
+ x-on:input="fieldInput($event.target)"
+ required>
+<p id="otp-code-error" class="otp-error" aria-live="polite" data-otp-error></p>
+</div>
+</form>
