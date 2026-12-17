@@ -89,3 +89,16 @@ it('keeps the committed browser fixtures in step with the markup', function (str
     ['vanilla', 'segmented', true],
     ['alpine', 'segmented', true],
 ]);
+
+it('styles both engines: the custom properties reach every root hook a component renders', function (): void {
+    $css = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/assets/css/otp.css');
+    preg_match('/^([^{]*)\{[^}]*--otp-cell-size/m', $css, $m);
+    $selector = $m[1] ?? '';
+
+    expect($selector)->not->toBe('');
+
+    foreach (['vanilla' => 'data-otp-input', 'alpine' => 'data-otp-alpine'] as $engine => $hook) {
+        expect(engineMarkup($engine, 'segmented'))->toContain($hook)
+            ->and($selector)->toContain('[' . $hook . ']');
+    }
+});
