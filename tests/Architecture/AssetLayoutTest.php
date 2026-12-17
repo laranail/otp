@@ -24,8 +24,8 @@ function assetFiles(): array
 it('keeps every browser asset in an assets kind folder', function (): void {
     $files = assetFiles();
 
-    expect($files)->toHaveCount(2)
-        ->and($files)->toBe(['css/otp.css', 'js/otp.js']);
+    expect($files)->toHaveCount(3)
+        ->and($files)->toBe(['css/otp.css', 'js/otp.alpine.js', 'js/otp.js']);
 });
 
 it('keeps no script or stylesheet anywhere else in resources', function (): void {

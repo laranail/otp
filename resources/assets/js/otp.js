@@ -157,7 +157,7 @@ function announce(root, name, detail) {
   root.dispatchEvent(new win.CustomEvent(name, { bubbles: true, detail }));
 }
 
-function formatGroups(value, groups, separator) {
+export function formatGroups(value, groups, separator) {
   if (!groups) return value;
   const parts = [];
   for (let i = 0; i < value.length; i += groups) parts.push(value.slice(i, i + groups));

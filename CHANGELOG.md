@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- One Blade component per look: `<x-laranail-otp::input.grouped>`, `.segmented`, `.single` and `.masked`. Each is `input` with
+  the variant fixed and every `input` prop passed through; `input.grouped` defaults to groups of three.
+- `<x-laranail-otp::field>`, a labelled code field with a slot below it, as the unit an application or preset wraps, and a
+  `hint` prop on `input` that the field points at with `aria-describedby`.
+- `<x-laranail-otp::styles />` and `<x-laranail-otp::scripts />` link the published assets and render nothing before they are
+  published; `scripts` mounts every component on load and takes a `nonce`.
+- An Alpine engine: `<x-laranail-otp::input engine="alpine">`, or `laranail.otp.ui.engine` (`OTP_ENGINE`) for every input. It renders
+  Alpine directives in place of `data-otp-input`, driven by the new `otp.alpine.js` plugin (`Alpine.plugin(otpAlpine)`) over the same
+  controller as `otp.js`. Alpine stays the application's own; nothing here loads it. The browser tests run each scenario through both
+  engines against the markup Blade renders (`tests/fixtures`) and require identical results.
+- Recipe "Use the Alpine engine", and the engine setting in the configuration reference.
+
+### Changed
+
+- `formatGroups` is exported from `otp.js`, so the plugin shares the grouping rule.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added
@@ -193,6 +213,7 @@ free to change; only the latest tag receives fixes.
 - Eloquent model and migration for stored codes.
 - Service provider registering the services and the facade.
 
-[Unreleased]: https://github.com/laranail/otp/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/laranail/otp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/laranail/otp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/laranail/otp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/laranail/otp/compare/v0.1.0...v0.1.1

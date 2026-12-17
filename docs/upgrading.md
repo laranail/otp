@@ -1,5 +1,13 @@
 # Upgrading
 
+What changes between releases, and what stays working.
+
+## From 0.2 to 0.3
+
+Additive: nothing in 0.2 changes. 0.3 adds the look components (`input.grouped`, `.segmented`, `.single`, `.masked`), `field`, `styles`, `scripts`, an Alpine engine and its plugin (`otp.alpine.js`), and `laranail.otp.ui.engine` (`OTP_ENGINE`, default `vanilla`). Republish the assets to get the plugin: `php artisan vendor:publish --tag=laranail::otp-assets --force`. If you published the config, add the `ui` section from the new `config/otp.php`; without it the engine defaults to `vanilla`.
+
+## From 0.1 to 0.2
+
 What changes from 0.1.x to 0.2, and what stays working.
 
 ## Nothing breaks

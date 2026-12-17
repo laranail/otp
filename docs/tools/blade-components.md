@@ -1,6 +1,6 @@
 # Blade components
 
-Six headless components under the `laranail-otp` prefix (`<x-laranail-otp::input />`, views in the `laranail/otp` namespace). The markup is semantic and unstyled, works without JavaScript, and merges the caller's `class` and attributes.
+Headless components under the `laranail-otp` prefix (`<x-laranail-otp::input />`, views in the `laranail/otp` namespace). The markup is semantic and unstyled, works without JavaScript, and merges the caller's `class` and attributes.
 
 | Component | Does |
 |---|---|
@@ -10,6 +10,9 @@ Six headless components under the `laranail-otp` prefix (`<x-laranail-otp::input
 | `qr` | the setup key grouped for reading, the `otpauth://` link, and an image you render |
 | `recovery-codes` | the codes in a list, with copy and download buttons |
 | `challenge` | the sign-in step: a code field, and a recovery code one disclosure away |
+| `input.grouped`, `input.segmented`, `input.single`, `input.masked` | `input` with the look fixed; every `input` prop passes through, and `input.grouped` defaults to groups of three |
+| `field` | `input` in an `otp-field` block with a slot below it; the unit an application or preset wraps |
+| `styles`, `scripts` | link `otp.css` and `otp.js` once they are published, and render nothing before; `scripts` mounts everything on load, and takes a `nonce` |
 
 ## The input
 
@@ -26,8 +29,22 @@ Six headless components under the `laranail-otp` prefix (`<x-laranail-otp::input
 | `groups`, `separator` | none, space | group size and separator for `grouped` |
 | `autosubmit` | off | submit the form when the code is complete |
 | `label`, `error`, `value` | none | label text, error message, prefilled value |
+| `hint` | none | help text, linked to the field with `aria-describedby` |
+| `engine` | `vanilla` | `vanilla` or `alpine`; see [the Alpine engine](javascript.md#the-alpine-engine) |
 
-An unknown `variant` or `type` throws. The group is labelled by the label, the field points at the error with `aria-describedby`, the error sits in a polite live region, and the field carries `autocomplete="one-time-code"`.
+An unknown `variant`, `type` or `engine` throws. The group is labelled by the label, the field points at the error with `aria-describedby`, the error sits in a polite live region, and the field carries `autocomplete="one-time-code"`.
+
+## Extending
+
+Four seams, from the lightest. Every component merges the caller's `class` and attributes, so most
+changes are a class. The `--otp-*` custom properties recolour and resize without touching markup. A
+wrapper component of your own (the AuthKit preset's `code-input` is one) fixes the look, engine and
+classes for an application, and renders `field` or a look component. To own the markup itself,
+publish the views:
+
+```bash
+php artisan vendor:publish --tag=laranail::otp-views
+```
 
 ## Styling
 

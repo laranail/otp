@@ -2,7 +2,7 @@
 
 > One-time passwords for Laravel: delivered codes, authenticator apps (TOTP and HOTP), recovery codes and magic links, with a fluent API, form requests, Blade components and a vanilla JavaScript module.
 
-Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.2 line.
+Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.3 line.
 
 The package is not listed on Packagist yet, so it carries no registry badge, and it installs from this repository; its docs live in [`docs/`](docs/). The licence is MIT.
 
@@ -64,8 +64,8 @@ The full walkthrough is in [Getting started](docs/getting-started.md); everythin
 - [Events and security alerts](docs/tools/events-and-alerts.md) — what is dispatched and when
 - [Cleanup](docs/tools/cleanup.md) — the prune command
 - [Doctor command](docs/tools/doctor.md) — eight setup checks, `--strict` for deploys
-- [Blade components](docs/tools/blade-components.md) — `input`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`
-- [JavaScript module](docs/tools/javascript.md) — controller, mounting, WebOTP, events
+- [Blade components](docs/tools/blade-components.md) — `input` and its four looks, `field`, `form`, `resend`, `qr`, `recovery-codes`, `challenge`, `styles`, `scripts`
+- [JavaScript module](docs/tools/javascript.md) — controller, mounting, the Alpine engine, WebOTP, events
 - [Rules and form requests](docs/tools/rules-and-requests.md) — `OtpFormat`, `ValidOtp`, `VerifyOtpRequest`, `SendOtpRequest`
 - [`OtpService`](docs/tools/otp-service.md) — the 0.1.x service (deprecated)
 - [`Otp` model](docs/tools/otp-model.md) — columns, scope, pruning
@@ -73,6 +73,7 @@ The full walkthrough is in [Getting started](docs/getting-started.md); everythin
 ### Recipes
 
 - [Limit code requests](docs/recipes/limit-code-requests.md) — rate-limit sends alongside the attempt limit
+- [Use the Alpine engine](docs/recipes/alpine-engine.md) — switch one field or the whole application to Alpine
 
 ## Contributing & security
 
