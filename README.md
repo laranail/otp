@@ -2,7 +2,7 @@
 
 > One-time passwords for Laravel: delivered codes, authenticator apps (TOTP and HOTP), recovery codes and magic links, with a fluent API, form requests, Blade components and a vanilla JavaScript module.
 
-Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.2 line.
+Requires PHP 8.4 or 8.5 and Laravel 13; this is the 0.3 line.
 
 The package is not listed on Packagist yet, so it carries no registry badge, and it installs from this repository; its docs live in [`docs/`](docs/). The licence is MIT.
 

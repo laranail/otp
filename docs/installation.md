@@ -6,6 +6,7 @@ Add `laranail/otp` to a Laravel application and create its tables.
 
 | Package | PHP | Laravel |
 |---|---|---|
+| 0.3.x | 8.4, 8.5 | 13.x |
 | 0.2.x | 8.4, 8.5 | 13.x |
 
 The application must have an `APP_KEY`. Codes, links and recovery codes are stored as keyed hashes made with it, and authenticator secrets are encrypted with it. `php artisan laranail::otp.doctor` checks this and the rest of the setup.
