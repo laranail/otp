@@ -1,6 +1,6 @@
 # Limits
 
-Rate limits for sending and verifying, applied by the [manager](otp-manager.md) around every delivered code.
+Rate limits for sending and verifying, applied by the [manager](otp-manager.md) around every delivered code. The verify lockout also applies to `ValidOtp::totp()` and `ValidOtp::recovery()`, but not to `Otp::totp()->verify()` or `Otp::recovery()->consume()` called directly: throttle those routes yourself.
 
 | Limit | Stops | Settings |
 |---|---|---|

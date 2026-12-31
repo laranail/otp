@@ -76,6 +76,31 @@ final readonly class Limits
         }
     }
 
+    /**
+     * Count an attempt before the code is compared, and refuse it when the subject has none left.
+     *
+     * The count comes from the atomic increment, so guesses that arrive together cannot exceed the limit.
+     * Call `verified()` after a right code.
+     *
+     * @throws RateLimited
+     */
+    public function reserveVerify(string $subject): void
+    {
+        $this->ensureCanVerify($subject);
+
+        $max = $this->setting('verify_max', 10);
+
+        if (! $this->enabled() || $max === 0) {
+            return;
+        }
+
+        $key = $this->key('subject', $subject) . ':verify';
+
+        if ($this->limiter->hit($key, $this->setting('verify_window', 900)) > $max) {
+            $this->refuse(LimitKind::Verify, $this->limiter->availableIn($key));
+        }
+    }
+
     public function failedVerify(string $subject): void
     {
         if ($this->enabled() && $this->setting('verify_max', 10) > 0) {

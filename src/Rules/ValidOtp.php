@@ -7,7 +7,9 @@ namespace Simtabi\Laranail\Otp\Rules;
 use Closure;
 use Stringable;
 use Illuminate\Database\Eloquent\Model;
+use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Otp\Contracts\Otp;
+use Simtabi\Laranail\Otp\Support\Subject;
 use Simtabi\Laranail\Otp\Limits\RateLimited;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -37,7 +39,10 @@ final readonly class ValidOtp implements ValidationRule
      */
     public static function totp(Model $owner): self
     {
-        return new self(static fn (string $code): bool => app(Otp::class)->totp()->verify($owner, $code));
+        return new self(static fn (string $code): bool => self::limited(
+            'otp-rule.totp:' . Subject::key($owner),
+            static fn (): bool => app(Otp::class)->totp()->verify($owner, $code),
+        ));
     }
 
     /**
@@ -45,7 +50,10 @@ final readonly class ValidOtp implements ValidationRule
      */
     public static function recovery(Model $owner): self
     {
-        return new self(static fn (string $code): bool => app(Otp::class)->recovery()->consume($owner, $code));
+        return new self(static fn (string $code): bool => self::limited(
+            'otp-rule.recovery:' . Subject::key($owner),
+            static fn (): bool => app(Otp::class)->recovery()->consume($owner, $code),
+        ));
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -59,5 +67,24 @@ final readonly class ValidOtp implements ValidationRule
         if (! $passes) {
             $fail('laranail/otp::validation.invalid')->translate();
         }
+    }
+
+    /**
+     * Run a check under the verify lockout. A delivered code has its own inside `passes()`.
+     *
+     * @param Closure(): bool $check
+     */
+    private static function limited(string $subject, Closure $check): bool
+    {
+        $limits = app(Limits::class);
+        $limits->reserveVerify($subject);
+
+        if (! $check()) {
+            return false;
+        }
+
+        $limits->verified($subject);
+
+        return true;
     }
 }

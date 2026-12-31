@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - A used authenticator code could be accepted a second time when the period or window made it live longer than the 150 seconds its replay claim was kept (for example a 60-second period, or a window of 3 or more). The claim now lasts as long as the code does.
+- `ValidOtp::totp()` and `ValidOtp::recovery()` had no attempt limit, so an authenticator code could be guessed without bound. Both now apply the verify lockout (`laranail.otp.limits.verify_max` and `verify_window`).
 
 ## [0.4.0] - 2026-12-17
 
