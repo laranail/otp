@@ -104,6 +104,10 @@ final readonly class Doctor
 
     private function channels(): ?Finding
     {
+        if (filter_var($this->config->get('laranail.otp.delivery.log', false), FILTER_VALIDATE_BOOLEAN)) {
+            return new Finding('log-channel', Severity::Warn, 'The log delivery channel is on, so codes are written to the log where anyone who can read it can use them. Turn OTP_DELIVERY_LOG off outside local development.');
+        }
+
         return $this->channels->names() === []
             ? new Finding('channels', Severity::Warn, 'No delivery channel is registered, so a code cannot be sent. Install illuminate/notifications for mail, or register a channel.')
             : null;

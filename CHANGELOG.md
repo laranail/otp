@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two codes requested for the same identifier at the same moment could both stay usable. Only the newest is kept.
 - Guesses at a delivered code sent at the same moment could all pass the verify lockout. An attempt is now counted before the code is compared.
 - A purpose containing `:` could verify, or lock out, the code of a different purpose and subject (`login:team` with `ama` read the code of `login` with `team:ama`). `Otp::verify()` and `ValidOtp::code()` now answer `false` for such a purpose, which `send()` already refused.
+- `laranail::otp.doctor` now warns when the log delivery channel is on, because it writes codes to the log.
 
 ### Fixed
 
