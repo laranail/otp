@@ -41,8 +41,8 @@
     ],
     "require": {
         "php": "^8.4.1 || ^8.5",
-        "illuminate/database": "^13.0",
-        "illuminate/support": "^13.0",
+        "illuminate/database": "^13.46",
+        "illuminate/support": "^13.46",
         "laranail/package-tools": "^0.1.10"
     },
     "require-dev": {

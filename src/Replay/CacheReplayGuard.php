@@ -17,12 +17,47 @@ use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 final readonly class CacheReplayGuard implements ReplayGuard
 {
     /**
-     * @param int $ttl seconds a claim is kept; at least the window's reach, which is `(2 * window + 1) * period`
+     * @param int $ttl the least number of seconds a claim is kept; `TotpVerifier` asks for longer when the window reaches further
      */
     public function __construct(private Repository $cache, private int $ttl = 150) {}
 
+    /**
+     * The same guard, keeping a claim for at least `$seconds`.
+     */
+    public function lasting(int $seconds): self
+    {
+        return new self($this->cache, max($this->ttl, $seconds));
+    }
+
     public function claim(string $subject, int $step): bool
     {
-        return $this->cache->add('laranail.otp.replay.' . hash('sha256', $subject) . '.' . $step, true, $this->ttl);
+        return $this->cache->add($this->key($subject, (string) $step), true, $this->ttl);
+    }
+
+    /**
+     * Claim the step only if no later one has been claimed for the subject. Two different steps
+     * arriving at the same moment can both pass; the same step cannot.
+     */
+    public function claimNewest(string $subject, int $step): bool
+    {
+        $key = $this->key($subject, 'latest');
+        $latest = $this->cache->get($key);
+
+        if ((is_int($latest) || is_numeric($latest)) && $step <= (int) $latest) {
+            return false;
+        }
+
+        if (! $this->claim($subject, $step)) {
+            return false;
+        }
+
+        $this->cache->put($key, $step, $this->ttl);
+
+        return true;
+    }
+
+    private function key(string $subject, string $suffix): string
+    {
+        return 'laranail.otp.replay.' . hash('sha256', $subject) . '.' . $suffix;
     }
 }

@@ -7,6 +7,7 @@ namespace Simtabi\Laranail\Otp\Secrets;
 use SensitiveParameter;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Otp\Algorithms\Hotp;
 use Simtabi\Laranail\Otp\Algorithms\Totp;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -29,7 +30,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
  */
 final readonly class SecretManager
 {
-    public function __construct(private ReplayGuard $guard, private ?Dispatcher $events = null) {}
+    public function __construct(private ReplayGuard $guard, private ?Dispatcher $events = null, private ?Limits $limits = null) {}
 
     public function enroll(Model $owner, ?string $label = null, Algorithm $algorithm = Algorithm::Sha1, int $digits = 6, int $period = 30): OtpSecret
     {
@@ -63,9 +64,16 @@ final readonly class SecretManager
 
     /**
      * True when the code is right for any confirmed secret of the owner, and has not been used.
+     * False, without looking, while the owner is locked out by too many wrong codes.
      */
     public function verify(Model $owner, #[SensitiveParameter] string $code, ?int $time = null, int $window = 1, int $lookAhead = 10): bool
     {
+        $subject = $owner->getMorphClass() . ':' . $owner->getKey();
+
+        if ($this->limits?->attempt('totp', $subject) === false) {
+            return false;
+        }
+
         $secrets = OtpSecret::query()
             ->where('owner_type', $owner->getMorphClass())
             ->where('owner_id', (string) $owner->getKey())
@@ -75,6 +83,8 @@ final readonly class SecretManager
 
         foreach ($secrets as $secret) {
             if ($this->verifySecret($secret, $code, $time, $window, $lookAhead)) {
+                $this->limits?->succeeded('totp', $subject);
+
                 return true;
             }
         }

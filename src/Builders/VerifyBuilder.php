@@ -38,9 +38,18 @@ final readonly class VerifyBuilder
      */
     public function passes(): bool
     {
+        // Codes are filed under `purpose:subject`, and no code is sent with a colon in its
+        // purpose, so one here could only read another pair's code.
+        if (str_contains($this->purpose, ':')) {
+            $this->events->dispatch(new CodeVerificationFailed($this->purpose, $this->subject));
+
+            return false;
+        }
+
         $lock = $this->purpose . ':' . $this->subject;
 
-        $this->limits->ensureCanVerify($lock);
+        // Counted before the comparison, so guesses arriving together cannot exceed the limit.
+        $this->limits->reserveVerify($lock);
 
         if ($this->store->validate($lock, $this->code)) {
             $this->limits->verified($lock);
@@ -49,7 +58,6 @@ final readonly class VerifyBuilder
             return true;
         }
 
-        $this->limits->failedVerify($lock);
         $this->events->dispatch(new CodeVerificationFailed($this->purpose, $this->subject));
 
         return false;

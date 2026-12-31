@@ -8,7 +8,7 @@
 | `tables` | fail | a table the package would use is missing (a table you set `migrate` to `false` for is skipped) |
 | `mode` | warn | dev or demo mode requested where `laranail.otp.mode.environments` does not allow it |
 | `cache` | warn | the default cache store uses the `array` or `null` driver, which forgets limits, lockouts and replay protection between requests |
-| `channels` | warn | no delivery channel is registered |
+| `channels` | warn | no delivery channel is registered; reported as `log-channel` when the log channel is on, because it writes codes to the log |
 | `prune` | warn | rows are ready to prune and nothing is scheduled to remove them |
 | `settings` | warn | codes shorter than 6 characters, or `max_attempts` below 1 |
 | `limits` | warn | rate limits are switched off |

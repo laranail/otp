@@ -15,9 +15,9 @@ use Simtabi\Laranail\Otp\Events\CodeRateLimited;
  * a resend cooldown and a send ceiling per destination, and a failed-verify lockout per subject.
  *
  * Settings come from `laranail.otp.limits.*` on every call; `0` turns one limit off and
- * `enabled` turns all of them off. A check and the hit that follows are separate cache
- * operations, so two simultaneous requests can both pass by one; the verify limit is
- * therefore a ceiling, not an exact count.
+ * `enabled` turns all of them off. The send limits and `reserveVerify()` decide on the atomic
+ * count, so simultaneous requests cannot exceed them. `ensureCanVerify()` with `failedVerify()`,
+ * for a caller that composes them itself, is two operations and only a ceiling.
  */
 final readonly class Limits
 {
@@ -47,12 +47,13 @@ final readonly class Limits
             $this->refuse(LimitKind::Send, $this->limiter->availableIn($key . ':send'));
         }
 
-        if ($cooldown > 0) {
-            $this->limiter->hit($key . ':cooldown', $cooldown);
+        // The checks above can all pass for requests that arrive together; the atomic count cannot.
+        if ($cooldown > 0 && $this->limiter->hit($key . ':cooldown', $cooldown) > 1) {
+            $this->refuse(LimitKind::Cooldown, $this->limiter->availableIn($key . ':cooldown'));
         }
 
-        if ($max > 0) {
-            $this->limiter->hit($key . ':send', $window);
+        if ($max > 0 && $this->limiter->hit($key . ':send', $window) > $max) {
+            $this->refuse(LimitKind::Send, $this->limiter->availableIn($key . ':send'));
         }
     }
 
@@ -73,6 +74,62 @@ final readonly class Limits
 
         if ($this->limiter->tooManyAttempts($key, $max)) {
             $this->refuse(LimitKind::Verify, $this->limiter->availableIn($key));
+        }
+    }
+
+    /**
+     * Count an attempt before the code is compared, and refuse it when the subject has none left.
+     *
+     * The count comes from the atomic increment, so guesses that arrive together cannot exceed the limit.
+     * Call `verified()` after a right code.
+     *
+     * @throws RateLimited
+     */
+    public function reserveVerify(string $subject): void
+    {
+        $this->ensureCanVerify($subject);
+
+        $max = $this->setting('verify_max', 10);
+
+        if (! $this->enabled() || $max === 0) {
+            return;
+        }
+
+        $key = $this->key('subject', $subject) . ':verify';
+
+        if ($this->limiter->hit($key, $this->setting('verify_window', 900)) > $max) {
+            $this->refuse(LimitKind::Verify, $this->limiter->availableIn($key));
+        }
+    }
+
+    /**
+     * Count an attempt in its own scope before a check that answers with a bool. False once the
+     * subject has none left, so the caller answers as it does for a wrong code. Call
+     * `succeeded()` after a right one.
+     */
+    public function attempt(string $scope, string $subject): bool
+    {
+        $max = $this->setting('verify_max', 10);
+
+        if (! $this->enabled() || $max === 0) {
+            return true;
+        }
+
+        $key = $this->key($scope, $subject) . ':verify';
+
+        if (! $this->limiter->tooManyAttempts($key, $max) && $this->limiter->hit($key, $this->setting('verify_window', 900)) <= $max) {
+            return true;
+        }
+
+        $this->events->dispatch(new CodeRateLimited(LimitKind::Verify->value, $this->limiter->availableIn($key)));
+
+        return false;
+    }
+
+    public function succeeded(string $scope, string $subject): void
+    {
+        if ($this->enabled()) {
+            $this->limiter->clear($this->key($scope, $subject) . ':verify');
         }
     }
 
@@ -115,9 +172,19 @@ final readonly class Limits
         return $value;
     }
 
+    /**
+     * The destination as a gateway would read it: a phone number is its digits, anything else
+     * is compared without case or surrounding space.
+     */
     private function canonical(string $destination): string
     {
-        return mb_strtolower(trim($destination));
+        $destination = mb_strtolower(trim($destination));
+
+        if (preg_match('#^[+\d\s()./\-]*\d[+\d\s()./\-]*$#u', $destination) === 1) {
+            return preg_replace('/\D+/u', '', $destination) ?? $destination;
+        }
+
+        return $destination;
     }
 
     private function key(string $scope, string $value): string

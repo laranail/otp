@@ -38,7 +38,7 @@ Headless components under the `laranail-otp` prefix (`<x-laranail-otp::input />`
 | `gate` | off | Keep the form's `data-otp-submit` button disabled until the code is complete |
 | `messages` | defaults | Reword or translate the status line and reveal labels (`idle`, `typing`, `complete`, `submitting`, `show`, `hide`) |
 | `disabled`, `readonly` | off | Dim the field and stop input, or show a fixed value |
-| `accent` | browser accent | a CSS colour for the focus ring and typed cells, such as `#7c3aed` |
+| `accent` | browser accent | a CSS colour for the focus ring and typed cells, such as `#7c3aed`; `url()` and other non-colour functions are refused |
 | `autosubmit` | off | submit the form when the code is complete |
 | `label`, `error`, `value` | none | label text, error message, prefilled value |
 | `hint` | none | help text, linked to the field with `aria-describedby` |

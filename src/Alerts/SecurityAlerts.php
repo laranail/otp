@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Otp\Alerts;
 
+use Throwable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Config\Repository;
 use Simtabi\Laranail\Otp\Modes\ModeResolver;
@@ -30,18 +31,23 @@ final readonly class SecurityAlerts
             return;
         }
 
-        $owner = $this->owner($event->ownerType, $event->ownerId);
+        try {
+            $owner = $this->owner($event->ownerType, $event->ownerId);
 
-        if ($owner === null || ! method_exists($owner, 'notify')) {
-            return;
+            if ($owner === null || ! method_exists($owner, 'notify')) {
+                return;
+            }
+
+            $owner->notify(new SecurityAlert(match (true) {
+                $event instanceof RecoveryCodeUsed         => AlertKind::RecoveryCodeUsed,
+                $event instanceof RecoveryCodesRegenerated => AlertKind::RecoveryCodesRegenerated,
+                $event instanceof SecretConfirmed          => AlertKind::AuthenticatorAdded,
+                default                                    => AlertKind::AuthenticatorRemoved,
+            }));
+        } catch (Throwable $exception) {
+            // The action has already happened; an unreachable mail server must not undo or fail it.
+            report($exception);
         }
-
-        $owner->notify(new SecurityAlert(match (true) {
-            $event instanceof RecoveryCodeUsed         => AlertKind::RecoveryCodeUsed,
-            $event instanceof RecoveryCodesRegenerated => AlertKind::RecoveryCodesRegenerated,
-            $event instanceof SecretConfirmed          => AlertKind::AuthenticatorAdded,
-            default                                    => AlertKind::AuthenticatorRemoved,
-        }));
     }
 
     private function owner(string $type, string $id): ?Model

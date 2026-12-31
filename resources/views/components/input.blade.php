@@ -73,7 +73,7 @@
     }
 
     // A colour only: it is written into a style attribute, so anything that is not one is refused.
-    if ($accent !== null && ! preg_match('/^[#a-zA-Z0-9(),.%\s\/-]+$/', $accent)) {
+    if ($accent !== null && ! \Simtabi\Laranail\Otp\Support\CssColour::accepts((string) $accent)) {
         throw new InvalidArgumentException("OTP input accent [{$accent}] is not a CSS colour.");
     }
 

@@ -131,9 +131,9 @@ class OtpServiceProvider extends PackageServiceProvider
 
         $this->app->bind(abstract: ReplayGuard::class, concrete: static fn (Application $app): ReplayGuard => new CacheReplayGuard(cache: $app->make(CacheRepository::class)));
 
-        $this->app->bind(abstract: SecretManager::class, concrete: static fn (Application $app): SecretManager => new SecretManager(guard: $app->make(ReplayGuard::class), events: $app->make(Dispatcher::class)));
+        $this->app->bind(abstract: SecretManager::class, concrete: static fn (Application $app): SecretManager => new SecretManager(guard: $app->make(ReplayGuard::class), events: $app->make(Dispatcher::class), limits: $app->make(Limits::class)));
 
-        $this->app->bind(abstract: RecoveryCodes::class, concrete: static fn (Application $app): RecoveryCodes => new RecoveryCodes(config: $app->make(Repository::class), events: $app->make(Dispatcher::class)));
+        $this->app->bind(abstract: RecoveryCodes::class, concrete: static fn (Application $app): RecoveryCodes => new RecoveryCodes(config: $app->make(Repository::class), events: $app->make(Dispatcher::class), limits: $app->make(Limits::class)));
 
         $this->app->singleton(abstract: ChannelRegistryContract::class, concrete: static function (Application $app): ChannelRegistry {
             $registry = new ChannelRegistry;

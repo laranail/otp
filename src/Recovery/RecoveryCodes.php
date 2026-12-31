@@ -9,6 +9,7 @@ use SensitiveParameter;
 use InvalidArgumentException;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Simtabi\Laranail\Otp\Limits\Limits;
 use Simtabi\Laranail\Otp\Codes\Alphabet;
 use Simtabi\Laranail\Otp\Codes\CodeFormat;
 use Illuminate\Contracts\Config\Repository;
@@ -22,13 +23,13 @@ use Simtabi\Laranail\Otp\Events\RecoveryCodesRegenerated;
  * Single-use codes an owner keeps for when the authenticator is lost.
  *
  * A code is found, within its owner's rows, by an HMAC keyed with the application key, and used by one
- * conditional update, so two requests with the same code cannot both pass. Throttle attempts at the
- * edge as for any sign-in step: a code is about 50 bits, which is strong, not unlimited.
+ * conditional update, so two requests with the same code cannot both pass. Wrong codes count towards
+ * the verify lockout for the owner; throttle by client at the edge as for any sign-in step.
  * Settings are read on every call from `laranail.otp.recovery.*`.
  */
 final readonly class RecoveryCodes
 {
-    public function __construct(private Repository $config, private Dispatcher $events) {}
+    public function __construct(private Repository $config, private Dispatcher $events, private ?Limits $limits = null) {}
 
     /**
      * Replace the owner's codes with a new set and return it. This is the only time the codes are
@@ -81,11 +82,16 @@ final readonly class RecoveryCodes
     }
 
     /**
-     * True when the code is one of the owner's unused codes, which is then used up.
+     * True when the code is one of the owner's unused codes, which is then used up. False, with no
+     * code used up, while the owner is locked out by too many wrong ones.
      */
     public function consume(Model $owner, #[SensitiveParameter] string $input): bool
     {
         [$type, $id] = [$owner->getMorphClass(), (string) $owner->getKey()];
+
+        if ($this->limits?->attempt('recovery', $type . ':' . $id) === false) {
+            return false;
+        }
 
         $used = OtpRecoveryCode::query()
             ->where('owner_type', $type)
@@ -98,6 +104,7 @@ final readonly class RecoveryCodes
             return false;
         }
 
+        $this->limits?->succeeded('recovery', $type . ':' . $id);
         $this->events->dispatch(new RecoveryCodeUsed($type, $id, $this->remaining($owner)));
 
         return true;

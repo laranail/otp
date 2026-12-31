@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- A used authenticator code could be accepted a second time when the period or window made it live longer than the 150 seconds its replay claim was kept (for example a 60-second period, or a window of 3 or more). The claim now lasts as long as the code does.
+- `ValidOtp::totp()` and `ValidOtp::recovery()` had no attempt limit, so an authenticator code could be guessed without bound. Both now apply the verify lockout (`laranail.otp.limits.verify_max` and `verify_window`).
+- The resend cooldown and send ceiling could be bypassed by punctuating a phone number differently (`+254 700 123456`, `+254-700-123456`). Phone numbers are now counted by their digits.
+- Requests sent at the same moment could all pass the resend cooldown and send ceiling. Both now decide on the atomic count.
+- Values forwarded to the field through `<x-laranail-otp::form :input="[...]">`, such as `placeholder` or a `data-*` attribute, were printed unescaped, so user-controlled text there was a cross-site scripting hole.
+- `Otp::totp()->verify()` and `Otp::recovery()->consume()` (and `SecretManager::verify()`, `RecoveryCodes::consume()`) had no attempt limit when called directly. They now count towards the verify lockout and return `false` once an owner is locked.
+- After a code was accepted, the unused code of an earlier step in the window was still accepted. It is now refused (RFC 6238 section 5.2). A `ReplayGuard` of your own keeps its previous behaviour.
+- Two codes requested for the same identifier at the same moment could both stay usable. Only the newest is kept.
+- Guesses at a delivered code sent at the same moment could all pass the verify lockout. An attempt is now counted before the code is compared.
+- A purpose containing `:` could verify, or lock out, the code of a different purpose and subject (`login:team` with `ama` read the code of `login` with `team:ama`). `Otp::verify()` and `ValidOtp::code()` now answer `false` for such a purpose, which `send()` already refused.
+- `laranail::otp.doctor` now warns when the log delivery channel is on, because it writes codes to the log.
+- The `accent` prop accepted `url()`, which in a style attribute makes the browser fetch an address. Only colour and arithmetic functions are accepted now, on both input components.
+- The minimum `illuminate/*` version is now 13.46: `laravel/framework` below it carries published advisories, among them ones in validation, signed URLs and Blade attribute escaping.
+
+### Fixed
+
+- A security alert that could not be sent threw out of the action it reported, after that action had happened: a recovery code was used up and the sign-in failed. The failure is now reported and the action succeeds.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
