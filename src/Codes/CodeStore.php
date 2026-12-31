@@ -43,6 +43,13 @@ class CodeStore
             'expires_at' => Carbon::now()->addMinutes(value: $settings->validity),
         ]);
 
+        // A second request can delete before this one inserts and insert after it. Each removes
+        // whatever is older than its own row, so only the newest code is left.
+        $this->model::query()
+            ->where(column: 'identifier', operator: '=', value: $identifier)
+            ->where(column: $otp->getKeyName(), operator: '<', value: $otp->getKey())
+            ->delete();
+
         $otp->setRawAttributes(attributes: ['token' => $token] + $otp->getAttributes(), sync: true);
 
         return $otp;
