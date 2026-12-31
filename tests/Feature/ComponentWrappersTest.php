@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -64,7 +65,7 @@ it('points the field at its hint for assistive technology', function (): void {
 
 it('refuses a variant the input does not know', function (): void {
     inputMarkup('<x-laranail-otp::field name="code" variant="circles" />');
-})->throws(Throwable::class, 'circles');
+})->throws(ViewException::class, 'circles');
 
 it('links the published assets, and renders nothing before they are published', function (): void {
     $directory = public_path('vendor/laranail/otp');

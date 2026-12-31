@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
 
 /**
  * The Alpine engine renders the same field with directives instead of data-otp-input, so otp.js never
@@ -66,7 +67,7 @@ it('chooses the engine from config, and the prop wins', function (): void {
 
 it('refuses an engine it does not know', function (): void {
     Blade::render('<x-laranail-otp::input name="code" engine="react" />');
-})->throws(Throwable::class, 'react');
+})->throws(ViewException::class, 'react');
 
 it('keeps the committed browser fixtures in step with the markup', function (string $engine, string $look, bool $autosubmit): void {
     $path = dirname(__DIR__) . '/fixtures/' . $engine . '-' . $look . ($autosubmit ? '-autosubmit' : '') . '.html';
@@ -160,7 +161,7 @@ it('renders the new types, case, size, theme and accent on both engines', functi
 
 it('refuses a case, size, theme, type or accent it does not know', function (string $attributes, string $needle): void {
     expect(fn () => Blade::render('<x-laranail-otp::input name="code" ' . $attributes . ' />'))
-        ->toThrow(Throwable::class, $needle);
+        ->toThrow(ViewException::class, $needle);
 })->with([
     'case'   => ['case="shout"', 'shout'],
     'size'   => ['size="huge"', 'huge'],
@@ -209,7 +210,7 @@ it('offers the joined and keycap themes and rejects an unknown one', function ()
         expect(Blade::render('<x-laranail-otp::input name="c" theme="' . $theme . '" />'))->toContain('data-otp-theme="' . $theme . '"');
     }
 
-    expect(fn () => Blade::render('<x-laranail-otp::input name="c" theme="neon" />'))->toThrow(Throwable::class);
+    expect(fn () => Blade::render('<x-laranail-otp::input name="c" theme="neon" />'))->toThrow(ViewException::class);
 });
 
 it('lets the form gate its submit button, show a status line and forward input props', function (): void {
