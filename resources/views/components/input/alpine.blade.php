@@ -7,6 +7,12 @@
 --}}
 @props(['name' => 'code', 'id' => null, 'length' => 6, 'type' => 'numeric', 'case' => null, 'fill' => false, 'mask' => false, 'reveal' => false, 'live' => false, 'gate' => false, 'messages' => [], 'size' => null, 'theme' => null, 'accent' => null, 'variant' => 'segmented', 'value' => null, 'label' => null, 'error' => null, 'hint' => null, 'groups' => null, 'separator' => ' ', 'autosubmit' => false, 'autofocus' => false])
 @php
+    // Checked here too: this component can be used on its own.
+    if ($accent !== null && ! \Simtabi\Laranail\Otp\Support\CssColour::accepts((string) $accent)) {
+        throw new \InvalidArgumentException("OTP input accent [{$accent}] is not a CSS colour.");
+    }
+@endphp
+@php
     $id ??= 'otp-' . $name;
     $case ??= $type === 'numeric' ? 'preserve' : 'upper';
     $describedBy = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''));
