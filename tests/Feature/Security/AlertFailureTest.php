@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use Simtabi\Laranail\Otp\Facades\Otp;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Database\Schema\Blueprint;
-use Simtabi\Laranail\Otp\Facades\Otp;
+use Illuminate\Support\Facades\Exceptions;
 
 /**
  * A mail server that is down must not turn a used recovery code into a failed sign-in.

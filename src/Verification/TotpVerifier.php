@@ -6,8 +6,8 @@ namespace Simtabi\Laranail\Otp\Verification;
 
 use SensitiveParameter;
 use Simtabi\Laranail\Otp\Algorithms\Totp;
-use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
+use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 
 /**
  * Checks a time-based code and refuses to accept the same step twice for one subject.

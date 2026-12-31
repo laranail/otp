@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use Simtabi\Laranail\Otp\Facades\Otp;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Schema\Blueprint;
-use Simtabi\Laranail\Otp\Facades\Otp;
 use Simtabi\Laranail\Otp\Rules\ValidOtp;
-use Simtabi\Laranail\Otp\Algorithms\Totp;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Validator;
+use Simtabi\Laranail\Otp\Algorithms\Totp;
 
 /**
  * `ValidOtp::totp()` and `ValidOtp::recovery()` apply the verify lockout, as the delivered-code rule does.

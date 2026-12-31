@@ -31,6 +31,6 @@ it('refuses a used code for as long as the code is still in the window', functio
     expect($totp->verify($key, $code, window: $window))->not->toBeNull()
         ->and($verifier->verify('user:1', $key, $code, window: $window))->toBeFalse();
 })->with([
-    'a one-minute period'  => [60, 1],
-    'the widest window'    => [30, 5],
+    'a one-minute period' => [60, 1],
+    'the widest window'   => [30, 5],
 ]);
