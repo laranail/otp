@@ -24,7 +24,7 @@ it('does not compare a delivered code once the atomic count is spent', function 
     };
     $limits = new Limits($limiter, app('config'), app('events'));
     $code = (string) Otp::generate('login:ama')->token;
-    $verify = new VerifyBuilder(app('laranail.otp.store'), $limits, app(Dispatcher::class), 'ama', 'login');
+    $verify = new VerifyBuilder(app('laranail.otp'), $limits, app(Dispatcher::class), 'ama', 'login');
 
     expect($verify->code('wrong!')->passes())->toBeFalse()
         ->and($verify->code('wrong!')->passes())->toBeFalse()
