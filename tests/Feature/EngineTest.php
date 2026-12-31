@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\View\ViewException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Blade;
-use Illuminate\View\ViewException;
 
 /**
  * The Alpine engine renders the same field with directives instead of data-otp-input, so otp.js never
