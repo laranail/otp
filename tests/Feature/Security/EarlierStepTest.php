@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
-use Simtabi\Laranail\Otp\Algorithms\Secret;
 use Simtabi\Laranail\Otp\Algorithms\Totp;
+use Simtabi\Laranail\Otp\Algorithms\Secret;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 use Simtabi\Laranail\Otp\Verification\TotpVerifier;
 

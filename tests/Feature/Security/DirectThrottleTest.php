@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use Simtabi\Laranail\Otp\Facades\Otp;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Simtabi\Laranail\Otp\Algorithms\Totp;
-use Simtabi\Laranail\Otp\Facades\Otp;
 
 /**
  * Calling the builders directly is throttled like the rules. A locked owner gets `false`, not an exception.

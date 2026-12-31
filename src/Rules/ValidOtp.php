@@ -60,5 +60,4 @@ final readonly class ValidOtp implements ValidationRule
             $fail('laranail/otp::validation.invalid')->translate();
         }
     }
-
 }
