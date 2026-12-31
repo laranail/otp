@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2027-01-05
+
 ### Security
 
 - A used authenticator code could be accepted a second time when the period or window made it live longer than the 150 seconds its replay claim was kept (for example a 60-second period, or a window of 3 or more). The claim now lasts as long as the code does.
@@ -268,7 +270,8 @@ free to change; only the latest tag receives fixes.
 - Eloquent model and migration for stored codes.
 - Service provider registering the services and the facade.
 
-[Unreleased]: https://github.com/laranail/otp/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/laranail/otp/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/laranail/otp/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/laranail/otp/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/laranail/otp/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/laranail/otp/compare/v0.3.0...v0.3.1
