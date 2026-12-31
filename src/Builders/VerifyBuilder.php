@@ -40,7 +40,8 @@ final readonly class VerifyBuilder
     {
         $lock = $this->purpose . ':' . $this->subject;
 
-        $this->limits->ensureCanVerify($lock);
+        // Counted before the comparison, so guesses arriving together cannot exceed the limit.
+        $this->limits->reserveVerify($lock);
 
         if ($this->store->validate($lock, $this->code)) {
             $this->limits->verified($lock);
@@ -49,7 +50,6 @@ final readonly class VerifyBuilder
             return true;
         }
 
-        $this->limits->failedVerify($lock);
         $this->events->dispatch(new CodeVerificationFailed($this->purpose, $this->subject));
 
         return false;

@@ -12,7 +12,7 @@ A refusal throws `RateLimited` (with `kind` and `retryAfter`), renders as `429` 
 
 A destination is compared without case or surrounding space, and a phone number by its digits alone, so `+254 700 123456` and `+254700123456` share one cooldown. The limits are per destination and per subject, not per client: throttle the route that sends by IP too.
 
-The send limits and the lockout of the authenticator and recovery rules decide on the cache's atomic increment, so requests that arrive together cannot exceed them. For delivered codes the lockout check and its hit are separate operations, so simultaneous requests can pass it: treat it as a ceiling, not an exact count. The per-code `max_attempts` still applies underneath. Settings, including turning one off with `0`, are in [Configuration](../configuration.md#limits). The `ValidOtp` rule answers a locked-out subject with the same message as a wrong code.
+The send limits and the verify lockout decide on the cache's atomic increment, so requests that arrive together cannot exceed them. The per-code `max_attempts` still applies underneath. Settings, including turning one off with `0`, are in [Configuration](../configuration.md#limits). The `ValidOtp` rule answers a locked-out subject with the same message as a wrong code.
 
 ---
 

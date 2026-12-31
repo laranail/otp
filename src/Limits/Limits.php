@@ -16,8 +16,8 @@ use Simtabi\Laranail\Otp\Events\CodeRateLimited;
  *
  * Settings come from `laranail.otp.limits.*` on every call; `0` turns one limit off and
  * `enabled` turns all of them off. The send limits and `reserveVerify()` decide on the atomic
- * count, so simultaneous requests cannot exceed them. `ensureCanVerify()` with `failedVerify()`
- * is two operations, so that lockout is a ceiling, not an exact count.
+ * count, so simultaneous requests cannot exceed them. `ensureCanVerify()` with `failedVerify()`,
+ * for a caller that composes them itself, is two operations and only a ceiling.
  */
 final readonly class Limits
 {

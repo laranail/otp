@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Otp::totp()->verify()` and `Otp::recovery()->consume()` (and `SecretManager::verify()`, `RecoveryCodes::consume()`) had no attempt limit when called directly. They now count towards the verify lockout and return `false` once an owner is locked.
 - After a code was accepted, the unused code of an earlier step in the window was still accepted. It is now refused (RFC 6238 section 5.2). A `ReplayGuard` of your own keeps its previous behaviour.
 - Two codes requested for the same identifier at the same moment could both stay usable. Only the newest is kept.
+- Guesses at a delivered code sent at the same moment could all pass the verify lockout. An attempt is now counted before the code is compared.
 
 ### Fixed
 
