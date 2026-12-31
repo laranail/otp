@@ -31,6 +31,33 @@ final readonly class CacheReplayGuard implements ReplayGuard
 
     public function claim(string $subject, int $step): bool
     {
-        return $this->cache->add('laranail.otp.replay.' . hash('sha256', $subject) . '.' . $step, true, $this->ttl);
+        return $this->cache->add($this->key($subject, (string) $step), true, $this->ttl);
+    }
+
+    /**
+     * Claim the step only if no later one has been claimed for the subject. Two different steps
+     * arriving at the same moment can both pass; the same step cannot.
+     */
+    public function claimNewest(string $subject, int $step): bool
+    {
+        $key = $this->key($subject, 'latest');
+        $latest = $this->cache->get($key);
+
+        if ((is_int($latest) || is_numeric($latest)) && $step <= (int) $latest) {
+            return false;
+        }
+
+        if (! $this->claim($subject, $step)) {
+            return false;
+        }
+
+        $this->cache->put($key, $step, $this->ttl);
+
+        return true;
+    }
+
+    private function key(string $subject, string $suffix): string
+    {
+        return 'laranail.otp.replay.' . hash('sha256', $subject) . '.' . $suffix;
     }
 }
