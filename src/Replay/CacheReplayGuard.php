@@ -17,9 +17,17 @@ use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 final readonly class CacheReplayGuard implements ReplayGuard
 {
     /**
-     * @param int $ttl seconds a claim is kept; at least the window's reach, which is `(2 * window + 1) * period`
+     * @param int $ttl the least number of seconds a claim is kept; `TotpVerifier` asks for longer when the window reaches further
      */
     public function __construct(private Repository $cache, private int $ttl = 150) {}
+
+    /**
+     * The same guard, keeping a claim for at least `$seconds`.
+     */
+    public function lasting(int $seconds): self
+    {
+        return new self($this->cache, max($this->ttl, $seconds));
+    }
 
     public function claim(string $subject, int $step): bool
     {

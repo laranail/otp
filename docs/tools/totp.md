@@ -23,7 +23,7 @@ Otp::totp()->verify($user, $request->string('code'));         // later sign-ins
 
 ## Replay protection
 
-A code is accepted once. A second use of the same code in the same time step is refused, so a code seen over a shoulder or in a log cannot be replayed within its window. The guard is cache-backed (`ReplayGuard`), so it needs a shared cache store; the [doctor](doctor.md) warns about an `array` or `null` store. HOTP counters are advanced in the database, and a look-ahead window resynchronises a device that has run ahead.
+A code is accepted once. A second use of the same code in the same time step is refused, so a code seen over a shoulder or in a log cannot be replayed within its window. A claim is kept for as long as the window can still accept the code, `(2 * window + 1) * period` seconds; a `ReplayGuard` of your own must do the same. The guard is cache-backed (`ReplayGuard`), so it needs a shared cache store; the [doctor](doctor.md) warns about an `array` or `null` store. HOTP counters are advanced in the database, and a look-ahead window resynchronises a device that has run ahead.
 
 ## Where secrets live
 

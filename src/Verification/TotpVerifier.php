@@ -6,6 +6,7 @@ namespace Simtabi\Laranail\Otp\Verification;
 
 use SensitiveParameter;
 use Simtabi\Laranail\Otp\Algorithms\Totp;
+use Simtabi\Laranail\Otp\Replay\CacheReplayGuard;
 use Simtabi\Laranail\Otp\Contracts\ReplayGuard;
 
 /**
@@ -21,6 +22,15 @@ final readonly class TotpVerifier
     {
         $step = $this->totp->verify($key, $code, $time, $window);
 
-        return $step !== null && $this->guard->claim($subject, $step);
+        if ($step === null) {
+            return false;
+        }
+
+        // A code stays acceptable for the whole window, so its claim must be remembered that long.
+        $guard = $this->guard instanceof CacheReplayGuard
+            ? $this->guard->lasting((2 * max(0, $window) + 1) * $this->totp->period)
+            : $this->guard;
+
+        return $guard->claim($subject, $step);
     }
 }
