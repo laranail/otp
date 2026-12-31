@@ -86,8 +86,8 @@ Two route middleware ship, named for the vendor and package:
 A `0` turns one limit off. `Limits::send($destination)` runs before delivery, `ensureCanVerify($subject)` before a
 check, `failedVerify($subject)` after a wrong code and `verified($subject)` after a right one. A refusal throws
 `RateLimited` with `kind` and `retryAfter`, renders as `429` with `Retry-After`, and dispatches `CodeRateLimited`.
-Cache keys are keyed hashes, so no address or user id is stored. A check and its hit are separate cache operations,
-so two simultaneous requests can both pass by one: the verify limit is a ceiling, not an exact count. Per-code
+Cache keys are keyed hashes, so no address or user id is stored. The send limits decide on the atomic count.
+The delivered-code lockout checks and counts in two operations, so it is a ceiling, not an exact count. Per-code
 attempts (`max_attempts`) still apply as well.
 
 ## Magic links

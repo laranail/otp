@@ -15,9 +15,9 @@ use Simtabi\Laranail\Otp\Events\CodeRateLimited;
  * a resend cooldown and a send ceiling per destination, and a failed-verify lockout per subject.
  *
  * Settings come from `laranail.otp.limits.*` on every call; `0` turns one limit off and
- * `enabled` turns all of them off. A check and the hit that follows are separate cache
- * operations, so two simultaneous requests can both pass by one; the verify limit is
- * therefore a ceiling, not an exact count.
+ * `enabled` turns all of them off. The send limits and `reserveVerify()` decide on the atomic
+ * count, so simultaneous requests cannot exceed them. `ensureCanVerify()` with `failedVerify()`
+ * is two operations, so that lockout is a ceiling, not an exact count.
  */
 final readonly class Limits
 {
@@ -47,12 +47,13 @@ final readonly class Limits
             $this->refuse(LimitKind::Send, $this->limiter->availableIn($key . ':send'));
         }
 
-        if ($cooldown > 0) {
-            $this->limiter->hit($key . ':cooldown', $cooldown);
+        // The checks above can all pass for requests that arrive together; the atomic count cannot.
+        if ($cooldown > 0 && $this->limiter->hit($key . ':cooldown', $cooldown) > 1) {
+            $this->refuse(LimitKind::Cooldown, $this->limiter->availableIn($key . ':cooldown'));
         }
 
-        if ($max > 0) {
-            $this->limiter->hit($key . ':send', $window);
+        if ($max > 0 && $this->limiter->hit($key . ':send', $window) > $max) {
+            $this->refuse(LimitKind::Send, $this->limiter->availableIn($key . ':send'));
         }
     }
 
