@@ -11,7 +11,7 @@ Two rules and two base form requests cover the edges of a code form, with one tr
 | `Rules\ValidOtp::totp($owner)` | an authenticator-app code for a user model |
 | `Rules\ValidOtp::recovery($owner)` | a recovery code, which is used up |
 
-All three apply the [verify lockout](limits.md): after `verify_max` wrong codes the rule refuses even a right one until the window passes. `Otp::totp()->verify()` and `Otp::recovery()->consume()` called directly do not, so throttle the route that calls them.
+All three apply the [verify lockout](limits.md): after `verify_max` wrong codes the rule refuses even a right one until the window passes. `Otp::totp()->verify()` and `Otp::recovery()->consume()` apply it too, and answer `false`.
 
 Put `ValidOtp` last in a rule list: a rule that fails after it has already consumed the code. A wrong, expired, used,
 malformed or locked-out code all fail with `laranail/otp::validation.invalid` ("The code is invalid or has expired."),

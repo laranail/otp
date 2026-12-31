@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The resend cooldown and send ceiling could be bypassed by punctuating a phone number differently (`+254 700 123456`, `+254-700-123456`). Phone numbers are now counted by their digits.
 - Requests sent at the same moment could all pass the resend cooldown and send ceiling. Both now decide on the atomic count.
 - Values forwarded to the field through `<x-laranail-otp::form :input="[...]">`, such as `placeholder` or a `data-*` attribute, were printed unescaped, so user-controlled text there was a cross-site scripting hole.
+- `Otp::totp()->verify()` and `Otp::recovery()->consume()` (and `SecretManager::verify()`, `RecoveryCodes::consume()`) had no attempt limit when called directly. They now count towards the verify lockout and return `false` once an owner is locked.
 
 ### Fixed
 

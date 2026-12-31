@@ -102,6 +102,37 @@ final readonly class Limits
         }
     }
 
+    /**
+     * Count an attempt in its own scope before a check that answers with a bool. False once the
+     * subject has none left, so the caller answers as it does for a wrong code. Call
+     * `succeeded()` after a right one.
+     */
+    public function attempt(string $scope, string $subject): bool
+    {
+        $max = $this->setting('verify_max', 10);
+
+        if (! $this->enabled() || $max === 0) {
+            return true;
+        }
+
+        $key = $this->key($scope, $subject) . ':verify';
+
+        if (! $this->limiter->tooManyAttempts($key, $max) && $this->limiter->hit($key, $this->setting('verify_window', 900)) <= $max) {
+            return true;
+        }
+
+        $this->events->dispatch(new CodeRateLimited(LimitKind::Verify->value, $this->limiter->availableIn($key)));
+
+        return false;
+    }
+
+    public function succeeded(string $scope, string $subject): void
+    {
+        if ($this->enabled()) {
+            $this->limiter->clear($this->key($scope, $subject) . ':verify');
+        }
+    }
+
     public function failedVerify(string $subject): void
     {
         if ($this->enabled() && $this->setting('verify_max', 10) > 0) {
