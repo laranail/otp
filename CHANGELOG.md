@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A purpose containing `:` could verify, or lock out, the code of a different purpose and subject (`login:team` with `ama` read the code of `login` with `team:ama`). `Otp::verify()` and `ValidOtp::code()` now answer `false` for such a purpose, which `send()` already refused.
 - `laranail::otp.doctor` now warns when the log delivery channel is on, because it writes codes to the log.
 - The `accent` prop accepted `url()`, which in a style attribute makes the browser fetch an address. Only colour and arithmetic functions are accepted now, on both input components.
+- The minimum `illuminate/*` version is now 13.46: `laravel/framework` below it carries published advisories, among them ones in validation, signed URLs and Blade attribute escaping.
 
 ### Fixed
 
