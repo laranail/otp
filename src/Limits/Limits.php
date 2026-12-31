@@ -140,9 +140,19 @@ final readonly class Limits
         return $value;
     }
 
+    /**
+     * The destination as a gateway would read it: a phone number is its digits, anything else
+     * is compared without case or surrounding space.
+     */
     private function canonical(string $destination): string
     {
-        return mb_strtolower(trim($destination));
+        $destination = mb_strtolower(trim($destination));
+
+        if (preg_match('#^[+\d\s()./\-]*\d[+\d\s()./\-]*$#u', $destination) === 1) {
+            return preg_replace('/\D+/u', '', $destination) ?? $destination;
+        }
+
+        return $destination;
     }
 
     private function key(string $scope, string $value): string
