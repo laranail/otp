@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ValidOtp::totp()` and `ValidOtp::recovery()` had no attempt limit, so an authenticator code could be guessed without bound. Both now apply the verify lockout (`laranail.otp.limits.verify_max` and `verify_window`).
 - The resend cooldown and send ceiling could be bypassed by punctuating a phone number differently (`+254 700 123456`, `+254-700-123456`). Phone numbers are now counted by their digits.
 - Requests sent at the same moment could all pass the resend cooldown and send ceiling. Both now decide on the atomic count.
+- Values forwarded to the field through `<x-laranail-otp::form :input="[...]">`, such as `placeholder` or a `data-*` attribute, were printed unescaped, so user-controlled text there was a cross-site scripting hole.
 
 ## [0.4.0] - 2026-12-17
 

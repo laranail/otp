@@ -7,6 +7,16 @@
 @props(['action', 'method' => 'POST', 'name' => 'code', 'resend' => null, 'retryAfter' => 0, 'submit' => 'Verify', 'error' => null, 'length' => 6, 'type' => 'numeric', 'label' => 'Enter your code', 'gate' => false, 'live' => false, 'input' => []])
 @php
     // Blade only accepts a variable beginning `$attributes` inside a component tag, hence the name.
+    // A bag built here skips the escaping Blade gives attributes written on a tag. The input's own props
+    // are left alone: it escapes them where it prints them.
+    $props = ['name', 'id', 'length', 'type', 'variant', 'value', 'label', 'error', 'hint', 'engine', 'case', 'fill', 'mask', 'reveal', 'live', 'gate', 'messages', 'size', 'theme', 'accent', 'groups', 'separator', 'autosubmit', 'autofocus'];
+
+    foreach ($input as $key => $forwarded) {
+        if (! in_array($key, $props, true) && (is_string($forwarded) || $forwarded instanceof \Stringable)) {
+            $input[$key] = e($forwarded);
+        }
+    }
+
     $attributesForInput = new \Illuminate\View\ComponentAttributeBag($input);
 @endphp
 <form {{ $attributes->merge(['class' => 'otp-form']) }} action="{{ $action }}" method="{{ strtoupper($method) === 'GET' ? 'GET' : 'POST' }}">
